@@ -1,6 +1,11 @@
 <!-- frontend/src/features/prescription/views/ReferralLetter.vue -->
 <template>
-  <BaseCard v-if="visit">
+  <AlertBar
+    v-if="loadError"
+    severity="warning"
+    :title="loadError"
+  />
+  <BaseCard v-if="canIssue">
     <LetterSheet
       :clinic-name="clinicName"
       :date="currentDate"
@@ -86,22 +91,28 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
+import AlertBar from '@/components/ui/AlertBar.vue'
 import FormField from '@/components/ui/FormField.vue'
 import { useApi } from '@/composables/useApi'
 import { useDate } from '@/composables/useDate'
+import { useAuthStore } from '@/features/auth/stores/auth'
 import DiagnosisList from '@/features/clinical/components/DiagnosisList.vue'
 import LetterSheet from '@/features/prescription/components/LetterSheet.vue'
 import referralService from '@/features/prescription/services/referralService'
 import { useSettingsStore } from '@/features/settings/stores/settings'
+import { canIssueVisitDocument, canSignVisit } from '@/features/visits/model/visitActions'
 import { useVisitStore } from '@/features/visits/stores/visits'
 import { downloadBlob } from '@/utils/download'
 
 const route = useRoute()
+const auth = useAuthStore()
 const visitStore = useVisitStore()
 const settingsStore = useSettingsStore()
 const { formatDate } = useDate()
 const visitId = route.params.visitId
 const visit = ref(null)
+const loadError = ref('')
+const canIssue = computed(() => auth.can('view_visits') && canIssueVisitDocument(auth, 'view_referrals', visit.value))
 const reason = ref(route.query.reason || '')
 const reasonError = ref('')
 const currentDate = formatDate(new Date())
@@ -112,9 +123,18 @@ const clinicName = computed(
 const patientName = computed(() => visit.value?.patient?.full_name || '')
 
 onMounted(async () => {
-  await settingsStore.fetchSettings()
-  const result = await visitStore.fetchVisit(visitId, 'patient')
-  visit.value = result?.data || result
+  if (!auth.can('view_visits') || !auth.can('view_referrals') || !canSignVisit(auth)) {
+    loadError.value = 'إصدار خطاب التحويل متاح للطبيب أو المدير المخول بعرض الزيارة وتعديلها.'
+    return
+  }
+  try {
+    await settingsStore.fetchSettings()
+    const result = await visitStore.fetchVisit(visitId, 'patient')
+    visit.value = result?.data || result
+    if (!canIssue.value) loadError.value = 'يلزم اعتماد الزيارة قبل إصدار خطاب التحويل.'
+  } catch {
+    loadError.value = 'تعذر تحميل بيانات الزيارة.'
+  }
 })
 
 const { loading: exporting, execute: doExportPdf } = useApi(async () => {
@@ -127,6 +147,7 @@ const { loading: exporting, execute: doExportPdf } = useApi(async () => {
 })
 
 async function exportPdf() {
+  if (!canIssue.value) return
   if (!reason.value) {
     reasonError.value = 'سبب التحويل مطلوب'
     return

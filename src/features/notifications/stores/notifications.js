@@ -2,13 +2,22 @@ import { onSessionChange, sessionGeneration } from '@/services/sessionState'
 import { reportError } from '@/utils/reportError'
 // frontend/src/features/notifications/stores/notifications.js
 import { defineStore } from 'pinia'
-import { ref, watch, onScopeDispose } from 'vue'
+import { computed, ref, watch, onScopeDispose } from 'vue'
 
 import { useAuthStore } from '@/features/auth/stores/auth'
 import notificationService from '@/features/notifications/services/notificationService'
+import { normalizeCursorResponse } from '@/utils/cursorResponse'
+
+const pageSize = 100
 
 export const useNotificationStore = defineStore('notifications', () => {
   const notifications = ref([])
+  const newestCursor = ref(null)
+  const olderPage = ref(null)
+  const pageCursors = ref([])
+  const displayedNotifications = computed(() => olderPage.value?.items ?? notifications.value)
+  const nextCursor = computed(() => olderPage.value ? olderPage.value.nextCursor : newestCursor.value)
+  const hasPreviousPage = computed(() => pageCursors.value.length > 0)
   const unreadCount = ref(0)
   const loading = ref(false)
   const error = ref(null)
@@ -21,12 +30,22 @@ export const useNotificationStore = defineStore('notifications', () => {
 
   function reset() {
     notifications.value = []
+    newestCursor.value = null
+    olderPage.value = null
+    pageCursors.value = []
     unreadCount.value = 0
     loading.value = false
     error.value = null
   }
 
   onSessionChange(() => { stopPolling(); reset() })
+
+  function setNewestPage(data) {
+    const page = normalizeCursorResponse(data, { strict: true })
+    notifications.value = page.items
+    newestCursor.value = page.nextCursor
+    unreadCount.value = data.meta?.unread_count ?? 0
+  }
 
   async function fetchAll() {
     const epoch = sessionGeneration()
@@ -37,9 +56,8 @@ export const useNotificationStore = defineStore('notifications', () => {
     loading.value = true
     error.value = null
     try {
-      const data = await notificationService.getAll({ per_page: 100 })
-      notifications.value = data?.items || []
-      unreadCount.value = data?.meta?.unread_count ?? 0
+      const data = await notificationService.getAll({ per_page: pageSize })
+      if (epoch === sessionGeneration()) setNewestPage(data)
     } catch (e) {
       if (epoch !== sessionGeneration()) return
       error.value = e.message || 'خطأ في التحميل'
@@ -55,9 +73,8 @@ export const useNotificationStore = defineStore('notifications', () => {
       return
     }
     try {
-      const data = await notificationService.getNotificationsPersistent({ per_page: 100 })
-      notifications.value = data?.items || []
-      unreadCount.value = data?.meta?.unread_count ?? 0
+      const data = await notificationService.getNotificationsPersistent({ per_page: pageSize })
+      if (epoch === sessionGeneration()) setNewestPage(data)
     } catch (e) {
       if (epoch !== sessionGeneration()) return
       if (import.meta.env.DEV) reportError('notifications', e)
@@ -69,7 +86,32 @@ export const useNotificationStore = defineStore('notifications', () => {
   }
 
   async function fetchNotifications() {
+    olderPage.value = null
+    pageCursors.value = []
     return fetchAll()
+  }
+
+  async function changePage(direction) {
+    if (loading.value || !authStore.isAuthenticated) return
+    if (direction === 'next' ? !nextCursor.value : !hasPreviousPage.value) return
+    const cursors = direction === 'next'
+      ? [...pageCursors.value, nextCursor.value]
+      : pageCursors.value.slice(0, -1)
+    if (!cursors.length) return fetchNotifications()
+
+    const epoch = sessionGeneration()
+    loading.value = true
+    error.value = null
+    try {
+      const data = await notificationService.getAll({ per_page: pageSize, cursor: cursors.at(-1) })
+      if (epoch !== sessionGeneration()) return
+      olderPage.value = normalizeCursorResponse(data, { strict: true })
+      pageCursors.value = cursors
+    } catch {
+      if (epoch === sessionGeneration()) error.value = 'تعذر تحميل صفحة الإشعارات. حاول مجدداً.'
+    } finally {
+      if (epoch === sessionGeneration()) loading.value = false
+    }
   }
 
   async function poll() {
@@ -109,27 +151,30 @@ export const useNotificationStore = defineStore('notifications', () => {
   async function deleteAllRead() {
     await notificationService.deleteAllRead()
     notifications.value = notifications.value.filter(row => !row.is_read)
+    if (olderPage.value) olderPage.value.items = olderPage.value.items.filter(row => !row.is_read)
   }
 
   async function markRead(id) {
     await notificationService.markRead(id)
-    const idx = notifications.value.findIndex(n => n.id === id)
-    if (idx > -1 && !notifications.value[idx].is_read) {
-      notifications.value[idx].is_read = true
+    const matching = [notifications.value.find(row => row.id === id), olderPage.value?.items.find(row => row.id === id)]
+    if (matching.some(row => row && !row.is_read)) {
       unreadCount.value = Math.max(0, unreadCount.value - 1)
     }
+    matching.forEach(row => { if (row) row.is_read = true })
   }
 
   async function markAllRead() {
     await notificationService.markAllRead()
     notifications.value.forEach(n => n.is_read = true)
+    olderPage.value?.items.forEach(row => row.is_read = true)
     unreadCount.value = 0
   }
 
   async function deleteNotification(id) {
-    const notification = notifications.value.find(n => n.id === id)
+    const notification = notifications.value.find(n => n.id === id) || olderPage.value?.items.find(row => row.id === id)
     await notificationService.delete(id)
     notifications.value = notifications.value.filter(n => n.id !== id)
+    if (olderPage.value) olderPage.value.items = olderPage.value.items.filter(row => row.id !== id)
     if (notification && !notification.is_read) {
       unreadCount.value = Math.max(0, unreadCount.value - 1)
     }
@@ -137,6 +182,10 @@ export const useNotificationStore = defineStore('notifications', () => {
 
   return {
     notifications,
+    displayedNotifications,
+    nextCursor,
+    hasPreviousPage,
+    changePage,
     unreadCount,
     loading,
     error,

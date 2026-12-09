@@ -36,7 +36,9 @@ export function useVisitForm({
   // list was duplicated inside both files and applied unconditionally as
   // a default, which silently stripped drafts for other forms.
   const { draft, restoreDraftToForm, pauseDraft, resumeDraft, clearDraft } =
-    useFormDraft({ safeDraftFields: SAFE_DRAFT_FIELDS })
+    useFormDraft({ safeDraftFields: isEdit ? [...SAFE_DRAFT_FIELDS, 'version'] : SAFE_DRAFT_FIELDS })
+  const staleDraft = ref(null)
+  let draftBaseline = null
 
   const patient = ref(null)
 
@@ -66,6 +68,34 @@ export function useVisitForm({
   function hydrateDuplicateFromData(data) {
     hydrateFromData(data)
     Object.assign(form, duplicateVisit(data, formatDate(new Date())))
+  }
+
+  function finishDraftRestore(saved) {
+    clearDraft()
+    draftBaseline = readDraftFields()
+    if (saved) {
+      for (const field of SAFE_DRAFT_FIELDS) {
+        if (Object.hasOwn(saved, field)) form[field] = saved[field]
+      }
+    }
+    updateDraft(readDraftFields())
+    resumeDraft()
+    return Boolean(saved)
+  }
+
+  function restoreVisitDraft() {
+    const saved = restoreDraftToForm({ consume: false })
+    if (saved && isEdit && saved.version !== form.version) {
+      staleDraft.value = saved
+      return false
+    }
+    return finishDraftRestore(saved)
+  }
+
+  function resolveStaleDraft(useSaved) {
+    const saved = staleDraft.value
+    staleDraft.value = null
+    return finishDraftRestore(useSaved ? saved : null)
   }
 
   const riskOptions = computed(() => [
@@ -98,6 +128,7 @@ export function useVisitForm({
   )
 
   async function handleSubmit() {
+    if (staleDraft.value) return false
     pauseDraft()
     const success = await submit()
     if (success) {
@@ -112,13 +143,21 @@ export function useVisitForm({
     router.push({ name: 'PatientDetail', params: { id: getPatientId() } })
   }
 
-  const stopDraftWatcher = watch(
-    () => form,
-    (val) => {
-      draft.value = val
-    },
-    { deep: true, immediate: true },
-  )
+  function readDraftFields() {
+    return Object.fromEntries(SAFE_DRAFT_FIELDS.map(field => [field, form[field]]))
+  }
+
+  function updateDraft(fields) {
+    if (!draftBaseline) return
+    const changes = Object.entries(fields).filter(([field, value]) => value !== draftBaseline[field])
+    if (changes.length) {
+      draft.value = { ...Object.fromEntries(changes), ...(isEdit ? { version: form.version } : {}) }
+    } else {
+      clearDraft()
+    }
+  }
+
+  const stopDraftWatcher = watch(readDraftFields, updateDraft)
   onBeforeUnmount(() => {
     stopDraftWatcher()
   })
@@ -139,8 +178,9 @@ export function useVisitForm({
     handleSubmit,
     cancel,
     draft,
-    restoreDraftToForm,
-    SAFE_DRAFT_FIELDS,
+    staleDraft,
+    restoreVisitDraft,
+    resolveStaleDraft,
     // Kept as an alias for backward compatibility with callers that still
     // destructure it. New code should call `markClean()` on the form.
     resetFormDirty: markClean,

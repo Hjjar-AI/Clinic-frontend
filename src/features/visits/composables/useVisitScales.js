@@ -3,6 +3,10 @@ import { ref, unref, watch } from 'vue'
 
 import { useLookupStore } from '@/features/clinical/stores/lookups'
 
+function defaultAnswer(field) {
+  return field.field_type === 'text' ? '' : (field.default ?? 0)
+}
+
 /**
  * Manages the dynamic list of clinical scales attached to a visit.
  *
@@ -43,7 +47,7 @@ export function useVisitScales() {
       name: scale.name, // UI alias
       fields: (scale.fields || []).map((f) => ({
         ...f,
-        value: f.default ?? 0,
+        value: defaultAnswer(f),
       })),
     })
     showScalePicker.value = false
@@ -75,7 +79,7 @@ export function useVisitScales() {
         name: sr.scale_name_snapshot || scaleDef?.name || '',
         fields: (responses.__definition || scaleDef?.fields || []).map((f) => ({
           ...f,
-          value: responses[f.id] ?? f.default ?? 0,
+          value: responses[f.id] ?? defaultAnswer(f),
         })),
       }
     })
@@ -108,7 +112,7 @@ export function useVisitScales() {
         scale.fields = (answers.__definition || definition?.fields || []).map(
           (field) => ({
             ...field,
-            value: answers[field.id] ?? field.default ?? 0,
+            value: answers[field.id] ?? defaultAnswer(field),
           }),
         )
       }

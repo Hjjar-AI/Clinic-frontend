@@ -83,6 +83,7 @@
             icon="heartbeat"
           />
           <AppTabPanel
+            v-if="authStore.can('view_appointments')"
             id="appointments"
             external
             label="المواعيد"
@@ -156,7 +157,7 @@
               />
             </div>
             <!-- Appointments tab content -->
-            <div v-if="activeTab === 'appointments'">
+            <div v-if="activeTab === 'appointments' && authStore.can('view_appointments')">
               <div
                 v-if="appointments.length"
                 class="flex flex--column gap-2"
@@ -219,6 +220,7 @@
 
             <!-- Visits list (always visible below tabs) -->
             <PatientVisitsList
+              v-if="authStore.can('view_visits')"
               :patient="patient"
               :visits="visits"
               :latest-visit="latestVisit"
@@ -233,8 +235,7 @@
 </template>
 
 <script setup>
-import { ref, useId, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, useId } from 'vue'
 
 import PageContainer from '@/components/layout/PageContainer.vue'
 import AppTabPanel from '@/components/ui/AppTabPanel.vue'
@@ -246,7 +247,9 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import RelativeDate from '@/components/ui/RelativeDate.vue'
 import { useRouteQuery } from '@/composables/useRouteQuery'
 import { useAuthStore } from '@/features/auth/stores/auth'
+import NextAppointment from '@/features/patients/components/NextAppointment.vue'
 import PatientCareTeamTab from '@/features/patients/components/PatientCareTeamTab.vue'
+import PatientClinicalHistory from '@/features/patients/components/PatientClinicalHistory.vue'
 import PatientDocumentsPanel from '@/features/patients/components/PatientDocumentsPanel.vue'
 import PatientDuplicatePanel from '@/features/patients/components/PatientDuplicatePanel.vue'
 import PatientHistoryPanel from '@/features/patients/components/PatientHistoryPanel.vue'
@@ -255,8 +258,6 @@ import PatientRecordsPanel from '@/features/patients/components/PatientRecordsPa
 import PatientSidebar from '@/features/patients/components/PatientSidebar.vue'
 import PatientVisitsList from '@/features/patients/components/PatientVisitsList.vue'
 import PatientWorkspaceHeader from '@/features/patients/components/PatientWorkspaceHeader.vue'
-import PatientClinicalHistory from '@/features/patients/components/PatientClinicalHistory.vue'
-import NextAppointment from '@/features/patients/components/NextAppointment.vue'
 import PrescriptionHistory from '@/features/prescription/components/PrescriptionHistory.vue'
 
 defineProps({
@@ -282,40 +283,19 @@ defineEmits([
   'export-visit-pdf',
 ])
 
-const route = useRoute()
+const authStore = useAuthStore()
 const tabPrefix = `patient-${useId()}`
 const tabQuery = useRouteQuery('tab', 'health')
-const activeTab = ref(
-  [
-    'health',
-    'appointments',
-    'team',
-    'records',
-    'documents',
-    'duplicates',
-    'history',
-    'prescriptions', 'risk', 'timeline',
-  ].includes(route.query.tab)
-    ? route.query.tab
-    : 'health',
-) // default tab
-watch(tabQuery, (value) => {
-  if (
-    [
-      'health',
-      'appointments',
-      'team',
-      'records',
-      'documents',
-      'duplicates',
-      'history',
-      'prescriptions', 'risk', 'timeline',
-    ].includes(value)
-  )
-    activeTab.value = value
+const allowedTabs = computed(() => [
+  'health', 'team', 'records', 'history',
+  ...(authStore.can('view_appointments') ? ['appointments'] : []),
+  ...(authStore.can('manage_patient_documents') ? ['documents'] : []),
+  ...(authStore.can('edit_patient') ? ['duplicates'] : []),
+  ...(authStore.can('view_visits') ? ['risk', 'timeline'] : []),
+  ...(authStore.can('view_visits') && authStore.can('export_pdf') ? ['prescriptions'] : []),
+])
+const activeTab = computed({
+  get: () => allowedTabs.value.includes(tabQuery.value) ? tabQuery.value : 'health',
+  set: (value) => { if (allowedTabs.value.includes(value)) tabQuery.value = value },
 })
-watch(activeTab, (value) => {
-  tabQuery.value = value
-})
-const authStore = useAuthStore()
 </script>

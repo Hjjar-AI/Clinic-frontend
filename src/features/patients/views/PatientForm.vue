@@ -36,6 +36,7 @@
     <PatientProfileFields
       :form="form"
       :is-edit="isEdit"
+      @verification-change="selectVerification"
     />
 
     <AlertBar
@@ -199,6 +200,24 @@ const { form, errors, fieldStates, isDirty, validate, markClean } = useForm(
   { ...initialFormData },
   { formId: 'patientForm', schema },
 )
+const verificationConfirmed = ref(false)
+const identityFields = ['first_name', 'father_name', 'surname', 'mother_name', 'dob_year', 'gender', 'national_id']
+const identityValues = () => identityFields.map(field => form[field])
+let hydratingProfile = false
+
+function invalidateVerification() {
+  verificationConfirmed.value = false
+  if (form.identity_verification === 'verified') form.identity_verification = 'reported'
+}
+
+function selectVerification(value) {
+  form.identity_verification = value
+  verificationConfirmed.value = value === 'verified'
+}
+
+watch(identityValues, () => {
+  if (!hydratingProfile) invalidateVerification()
+}, { flush: 'sync' })
 
 // Single source of truth for dirty state: the ref returned by useForm.
 useFormDirty(isDirty)
@@ -225,10 +244,10 @@ const execute = async () => {
       care_team_ids: !isEdit ? form.care_team_ids : undefined,
       correction_reason: form.correction_reason,
       identity_verification:
-        form.identity_verification === 'verified' &&
-        !['doctor', 'admin'].includes(authStore.user?.role)
+        form.identity_verification === 'verified' && !verificationConfirmed.value
           ? undefined
           : form.identity_verification,
+      confirm_verification: isEdit && verificationConfirmed.value ? true : undefined,
       preferred_language: form.preferred_language,
       preferred_contact_channel: form.preferred_contact_channel,
       communication_restrictions: form.communication_restrictions,
@@ -280,6 +299,7 @@ onMounted(() =>
         if (!data?.id || !Number.isInteger(data.version) || data.version < 1)
           throw new Error('تعذر تحميل إصدار السجل')
         if (!isCurrent()) return
+        hydratingProfile = true
         Object.assign(form, {
           first_name: data.first_name || '',
           father_name: data.father_name || '',
@@ -303,6 +323,8 @@ onMounted(() =>
           medication_status: data.medication_status || 'unknown',
           version: data.version || 1,
         })
+        hydratingProfile = false
+        verificationConfirmed.value = false
         // Clear dirty after hydration: the loaded values are the new baseline.
         markClean()
       } catch {
@@ -313,7 +335,11 @@ onMounted(() =>
     if (!isCurrent()) return
     const restored = restoreDraftToForm()
     if (restored) {
+      const currentIdentity = identityValues()
+      hydratingProfile = true
       Object.assign(form, restored)
+      hydratingProfile = false
+      if (identityValues().some((value, index) => value !== currentIdentity[index])) invalidateVerification()
       notify('تم استعادة المسودة', 'info', { duration: 3000 })
     }
 

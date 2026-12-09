@@ -104,9 +104,6 @@ const { loading: isSubmitting, execute: execSubmit } = useApi(
     authStore.reset()
     router.push({ name: 'Login', query: { session: 'expired' } })
   },
-  // `silent: true` because we surface the 400 (wrong current password)
-  // via `setFieldError` below. Without this, both the global toast and
-  // the field error would fire for the same rejection.
   { silent: true }
 )
 
@@ -118,14 +115,13 @@ async function handleChangePassword() {
   try {
     await execSubmit()
   } catch (e) {
-    if (e.response?.status === 400) {
-      setFieldError(
-        'currentPassword',
-        e.response?.data?.error || 'كلمة المرور الحالية غير صحيحة'
-      )
-    } else {
-      submitError.value = 'فشل تغيير كلمة المرور.'
-    }
+    const error = e.response?.data?.error
+    const currentPassword = error?.errors?.current_password?.join('؛ ')
+    const newPassword = error?.errors?.new_password?.join('؛ ')
+    if (currentPassword) setFieldError('currentPassword', currentPassword)
+    if (newPassword) setFieldError('newPassword', newPassword)
+    if (!currentPassword && !newPassword)
+      submitError.value = error?.message || 'فشل تغيير كلمة المرور.'
   }
 }
 

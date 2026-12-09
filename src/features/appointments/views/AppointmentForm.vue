@@ -38,9 +38,15 @@
       <span v-else>{{ selectedPatient?.full_name || form.patient_id }}</span>
     </FormField>
 
+    <FormField
+      v-if="isEdit || ownBookingsOnly"
+      label="الطبيب"
+    >
+      <span>{{ clinicianName }}</span>
+    </FormField>
     <ApiSelect
+      v-else
       v-model="form.doctor_id"
-      :disabled="isEdit"
       url="/auth/users/doctors/"
       value-key="id"
       label-key="full_name"
@@ -53,6 +59,7 @@
     <FormDate
       v-model="form.appointment_date"
       label="تاريخ الحجز"
+      :disabled="scheduleLocked"
       required
       :error="errors.appointment_date"
     />
@@ -67,30 +74,23 @@
         :date="form.appointment_date"
         :duration="form.duration_minutes"
         :current-value="currentAllowedTime"
+        :disabled="scheduleLocked"
         :error="errors.appointment_time"
         label="الوقت"
       />
     </FormField>
 
-    <FormField label="المدة (دقائق)">
-      <div class="flex flex--center gap-2">
-        <input
-          id="appointment-duration"
-          v-model.number="form.duration_minutes"
-          type="range"
-          min="15"
-          max="120"
-          step="5"
-          class="w-100"
-          aria-label="مدة الموعد بالدقائق"
-        >
-        <output
-          class="font-semibold text-sm"
-          for="appointment-duration"
-          aria-label="مدة الموعد المحددة"
-        >{{ form.duration_minutes }} دقيقة</output>
-      </div>
-    </FormField>
+    <FormInput
+      v-model.number="form.duration_minutes"
+      label="المدة (دقائق)"
+      type="number"
+      min="1"
+      max="1440"
+      step="1"
+      :disabled="scheduleLocked"
+      :error="errors.duration_minutes"
+      required
+    />
 
     <FormSelect
       v-if="isEdit"
@@ -133,6 +133,7 @@ import ApiSelect from '@/components/ui/ApiSelect.vue'
 import Breadcrumb from '@/components/ui/Breadcrumb.vue'
 import FormDate from '@/components/ui/FormDate.vue'
 import FormField from '@/components/ui/FormField.vue'
+import FormInput from '@/components/ui/FormInput.vue'
 import FormSelect from '@/components/ui/FormSelect.vue'
 import FormTextarea from '@/components/ui/FormTextarea.vue'
 import FormWrapper from '@/components/ui/FormWrapper.vue'
@@ -142,18 +143,22 @@ import { useFormDraft } from '@/composables/useFormDraft'
 import { useFormSubmission } from '@/composables/useFormSubmission'
 import { useNotify } from '@/composables/useNotify'
 import { useResourceLoad } from '@/composables/useResourceLoad'
+import { useSystemConfig } from '@/composables/useSystemConfig'
 import {
   APPOINTMENT_STATUS_LABELS,
   STATUS_TRANSITIONS,
 } from '@/constants/statusConstants'
 import TimeSlotPicker from '@/features/appointments/components/TimeSlotPicker.vue'
 import { useAppointmentStore } from '@/features/appointments/stores/appointments'
+import { useAuthStore } from '@/features/auth/stores/auth'
 import patientService from '@/features/patients/services/patientService'
 import { unwrapResponse } from '@/services/apiClient'
 
 const route = useRoute()
 const router = useRouter()
 const appointmentStore = useAppointmentStore()
+const auth = useAuthStore()
+const { config, fetchConfig } = useSystemConfig()
 
 const { formatDate, normalizeFormDates } = useDate()
 const { notify } = useNotify()
@@ -162,14 +167,14 @@ const { draft, restoreDraftToForm, pauseDraft, resumeDraft, clearDraft } =
   useFormDraft()
 
 const isEdit = !!route.params.id
-const resource = useResourceLoad(!isEdit)
+const resource = useResourceLoad()
 const { ready: resourceReady, error: resourceError } = resource
 
 const selectedPatient = ref(null)
 const originalTime = ref('')
 const originalDate = ref('')
 const originalDoctorId = ref('')
-const originalDuration = ref(30)
+const originalDuration = ref(null)
 const isDirty = ref(false)
 const trackingDirty = ref(false)
 const errors = reactive({})
@@ -189,6 +194,11 @@ const currentAllowedTime = computed(() => {
 useFormDirty(isDirty)
 
 const originalStatus = ref('scheduled')
+const ownBookingsOnly = computed(() => auth.user?.role === 'doctor')
+const scheduleLocked = computed(() => isEdit && originalStatus.value === 'completed')
+const clinicianName = computed(() => isEdit
+  ? form.value.doctor_name || form.value.doctor_id
+  : auth.user?.full_name || auth.user?.username)
 const statusOptions = computed(() => {
   const statuses = [
     originalStatus.value,
@@ -207,7 +217,7 @@ const form = ref({
   doctor_id: '',
   appointment_date: formatDate(new Date()),
   appointment_time: '',
-  duration_minutes: 30,
+  duration_minutes: config.value.appointment_duration_default,
   status: 'scheduled',
   status_reason: '',
   notes: '',
@@ -233,8 +243,16 @@ const searchPatients = async (query) => {
 
 const execSubmit = async () => {
   const payload = normalizeFormDates(form.value, ['appointment_date'])
+  payload.duration_minutes = Number(payload.duration_minutes)
 
   if (isEdit) {
+    delete payload.patient_id
+    delete payload.doctor_id
+    if (scheduleLocked.value) {
+      delete payload.appointment_date
+      delete payload.appointment_time
+      delete payload.duration_minutes
+    }
     await appointmentStore.updateAppointment(route.params.id, payload)
   } else {
     await appointmentStore.createAppointment(payload)
@@ -265,8 +283,13 @@ function validateForm() {
     errors.appointment_date = 'تاريخ الحجز مطلوب'
     valid = false
   }
-  if (!form.value.appointment_time) {
+  if (!scheduleLocked.value && !form.value.appointment_time) {
     errors.appointment_time = 'اختر وقتاً متاحاً'
+    valid = false
+  }
+  const duration = Number(form.value.duration_minutes)
+  if (!scheduleLocked.value && (!Number.isInteger(duration) || duration < 1 || duration > 1440)) {
+    errors.duration_minutes = 'المدة يجب أن تكون بين 1 و1440 دقيقة'
     valid = false
   }
   if (
@@ -287,6 +310,9 @@ let stopDraftWatcher = null
 
 onMounted(() =>
   resource.load(async (isCurrent) => {
+    await fetchConfig()
+    if (!isCurrent()) return
+    if (!isEdit) form.value.duration_minutes = config.value.appointment_duration_default
     if (route.query.date) {
       form.value.appointment_date = route.query.date
     }
@@ -319,12 +345,7 @@ onMounted(() =>
         form.value.appointment_time = (data.appointment_time || '').slice(0, 5)
         originalTime.value = form.value.appointment_time
 
-        if (form.value.appointment_date) {
-          const parsed = new Date(form.value.appointment_date)
-          if (!Number.isNaN(parsed.getTime())) {
-            form.value.appointment_date = formatDate(parsed)
-          }
-        }
+        form.value.appointment_date = formatDate(data.appointment_date)
 
         originalDate.value = form.value.appointment_date
         originalDoctorId.value = form.value.doctor_id
@@ -347,6 +368,7 @@ onMounted(() =>
       Object.assign(form.value, restored)
       notify('تم استعادة المسودة', 'info', { duration: 3000 })
     }
+    if (!isEdit && ownBookingsOnly.value) form.value.doctor_id = auth.user.id
 
     if (!isCurrent()) return
     resumeDraft()

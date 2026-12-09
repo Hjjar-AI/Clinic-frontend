@@ -10,5 +10,6 @@
 5. Verify native Windows downloads/printing if targeted.
 6. Run the new [GitHub workflows](automation.md) after both repositories are pushed; verify Windows jobs, static validation, download caches, summaries, Dependabot action updates and the backend-owned downloadable bundles. The [maintenance evidence](doneCurrent.md#workflow-maintenance-2026-11-18) is source-only. Manual browser workflow dispatch remains opt-in.
 7. Review dependency audit findings, including critical DOMPurify `GHSA-cg2g-xh64-v4q7`; dependency/version changes need separate authorization.
+8. When separately authorized, verify the coordinated mismatch fixes in a rendered frontend and disposable backend. Cover stale draft review, verification and merge confirmation, booking and billing dates, cursor navigation with notification polling, role-specific controls and password feedback. [Source and isolated probes](doneCurrent.md#frontend-and-backend-mismatch-fixes-2026-12-10).
 
 The local build/task issue is resolved. Backend owns currency policy, conditional model extensions and fresh local setup; broader storage upgrades/deployment validation remain outside scope.

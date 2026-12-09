@@ -77,14 +77,18 @@
         <p id="invoice-patient-label">
           المريض
         </p>
+        <p v-if="isEdit">
+          {{ patientName }}
+        </p>
         <SearchInput
+          v-else
           aria-labelledby="invoice-patient-label"
           v-model="selectedPatient"
           :search-fn="searchPatients"
           :option-label="patientLabel"
           option-key="id"
           placeholder="ابحث عن المريض بالاسم أو رقم الملف"
-          @select="form.patient_id = $event?.id || ''"
+          @select="selectPatient"
           @query-change="cancelPatientSearch"
         />
         <p
@@ -130,7 +134,7 @@
       <FormSelect
         v-model="form.payment_method"
         label="طريقة الدفع"
-        :options="paymentOptions"
+        :options="paymentMethods"
       />
       <FormDate
         v-model="form.issued_date"
@@ -142,8 +146,12 @@
         v-model="form.due_date"
         label="تاريخ الاستحقاق"
       />
+      <div v-if="isEdit">
+        <p>الزيارة المرتبطة</p>
+        <p>{{ form.visit_id ? `#${form.visit_id}` : 'غير مرتبطة' }}</p>
+      </div>
       <ApiSelect
-        v-if="form.patient_id"
+        v-else-if="form.patient_id"
         v-model="form.visit_id"
         :url="visitsUrl"
         value-key="id"
@@ -184,12 +192,14 @@ import { useFormatters } from '@/composables/useFormatters'
 import { useFormDirty } from '@/composables/useFormDirty'
 import { useFormSubmission } from '@/composables/useFormSubmission'
 import { useResourceLoad } from '@/composables/useResourceLoad'
+import { paymentMethods } from '@/features/billing/model/paymentMethods'
 import invoiceService from '@/features/billing/services/invoiceService'
 import patientService from '@/features/patients/services/patientService'
 import { unwrapResponse } from '@/services/apiClient'
 import { invoiceAmounts } from '@/utils/decimalMoney'
 
 const selectedPatient = ref(null)
+const patientName = ref('')
 let patientSearchController
 function cancelPatientSearch() { patientSearchController?.abort() }
 onBeforeUnmount(cancelPatientSearch)
@@ -208,12 +218,6 @@ const { formatMoney } = useFormatters()
 const isEdit = !!route.params.id
 const resource = useResourceLoad(!isEdit)
 const { ready: resourceReady, error: resourceError } = resource
-
-const paymentOptions = [
-  { value: 'cash', label: 'نقدي' },
-  { value: 'card', label: 'بطاقة' },
-  { value: 'bank_transfer', label: 'تحويل' },
-]
 
 const initialData = {
   patient_id: '',
@@ -269,6 +273,8 @@ const execSubmit = async () => {
   payload.visit_id = form.visit_id || null
 
   if (isEdit) {
+    delete payload.patient_id
+    delete payload.visit_id
     await invoiceService.update(route.params.id, payload)
   } else {
     await invoiceService.create(payload)
@@ -320,6 +326,12 @@ function patientLabel(option) {
   return `${option.patient_number || ''} ${option.full_name || [option.first_name, option.surname].filter(Boolean).join(' ')}`.trim()
 }
 
+function selectPatient(patient) {
+  const patientId = patient?.id || ''
+  if (form.patient_id !== patientId) form.visit_id = ''
+  form.patient_id = patientId
+}
+
 function visitLabel(option) {
   return `${option.visit_date} – ${option.main_complaints || ''}`
 }
@@ -351,24 +363,11 @@ onMounted(() =>
 
       form.version = invoice.version || 1
       form.patient_id = typeof invoice.patient === 'object' ? invoice.patient.id : invoice.patient || ''
-      const patient = await patientService.getById(form.patient_id)
-      if (!isCurrent()) return
-      selectedPatient.value = patient
+      patientName.value = invoice.patient_name || String(form.patient_id)
       form.visit_id = invoice.visit || ''
 
-      if (form.issued_date) {
-        const parsed = new Date(form.issued_date)
-        if (!Number.isNaN(parsed.getTime())) {
-          form.issued_date = formatDate(parsed)
-        }
-      }
-
-      if (form.due_date) {
-        const parsed = new Date(form.due_date)
-        if (!Number.isNaN(parsed.getTime())) {
-          form.due_date = formatDate(parsed)
-        }
-      }
+      form.issued_date = formatDate(invoice.issued_date)
+      form.due_date = formatDate(invoice.due_date)
 
       markClean()
     } catch {

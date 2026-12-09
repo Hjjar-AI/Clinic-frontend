@@ -59,10 +59,30 @@
             retryable
             @retry="resource.retry"
           />
+          <AlertBar
+            v-if="resourceReady && staleDraft"
+            title="تغيرت الزيارة منذ حفظ المسودة"
+            description="الحقول المعروضة من الإصدار الحالي. يمكنك تحميل حقول المسودة لمراجعتها قبل الحفظ أو متابعة العمل بالإصدار الحالي."
+            class="mb-3"
+          >
+            <BaseButton
+              type="button"
+              @click="reviewStaleDraft"
+            >
+              مراجعة حقول المسودة
+            </BaseButton>
+            <BaseButton
+              type="button"
+              variant="secondary"
+              @click="resolveStaleDraft(false)"
+            >
+              متابعة بالإصدار الحالي
+            </BaseButton>
+          </AlertBar>
           <form @submit.prevent="handleSubmit">
             <fieldset
               class="form-load-fields"
-              :disabled="!resourceReady"
+              :disabled="!resourceReady || Boolean(staleDraft)"
             >
               <FormErrorSummary :errors="errors" />
               <AlertBar
@@ -226,9 +246,9 @@ const {
   submitError,
   cancel,
   handleSubmit: submitVisit,
-  restoreDraftToForm,
-  SAFE_DRAFT_FIELDS,
-  resumeDraft,
+  staleDraft,
+  restoreVisitDraft,
+  resolveStaleDraft,
 } = useVisitForm({
   getPatientId: () => patientId,
   visitId,
@@ -248,6 +268,10 @@ const {
 
 async function handleSubmit() {
   if (resourceReady.value) return submitVisit()
+}
+
+function reviewStaleDraft() {
+  if (resolveStaleDraft(true)) notify('تم تحميل حقول المسودة. راجعها قبل الحفظ.', 'warning')
 }
 
 // ── Computed ──────────────────────────────────────────────────
@@ -294,17 +318,9 @@ onMounted(() =>
     }
 
     if (!isCurrent()) return
-    const restored = restoreDraftToForm()
-    if (restored) {
-      const safe = {}
-      for (const key of SAFE_DRAFT_FIELDS) {
-        if (key in restored) safe[key] = restored[key]
-      }
-      Object.assign(form, safe)
+    if (restoreVisitDraft()) {
       notify('تم استعادة المسودة', 'info', { duration: 3000 })
     }
-    if (!isCurrent()) return
-    resumeDraft()
   }),
 )
 

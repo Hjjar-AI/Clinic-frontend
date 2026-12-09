@@ -4,7 +4,7 @@
       <div
         class="appointment-block"
         :class="`appointment-block--${appointment.status}`"
-        :draggable="canManage"
+        :draggable="canDrag"
         :role="canManage ? 'button' : undefined"
         :tabindex="canManage ? 0 : undefined"
         @dragstart="onDragStart"
@@ -12,7 +12,7 @@
         @keydown.enter="canManage && $emit('edit', appointment)"
       >
         <strong>{{ appointment.appointment_time }}</strong> {{ appointment.patient_name }}
-        <span class="duration">({{ appointment.duration_minutes || 30 }}د)</span>
+        <span class="duration">({{ appointment.duration_minutes }}د)</span>
       </div>
     </template>
     {{ blockTitle }}
@@ -31,12 +31,14 @@ const props = defineProps({
 
 defineEmits(['edit'])
 
+const canDrag = computed(() => props.canManage && props.appointment.status !== 'completed')
+
 const blockTitle = computed(
-  () => `${props.appointment.patient_name} – ${props.appointment.appointment_time} – ${props.appointment.duration_minutes || 30} دقيقة`
+  () => `${props.appointment.patient_name} – ${props.appointment.appointment_time} – ${props.appointment.duration_minutes} دقيقة`
 )
 
 function onDragStart(e) {
-  if (!props.canManage) {
+  if (!canDrag.value) {
     e.preventDefault()
     return
   }

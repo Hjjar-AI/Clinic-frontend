@@ -6,9 +6,13 @@
   <BaseCard>
     <div class="card__body">
       <BaseButton :loading="clearing" @click="clearRead">حذف الإشعارات المقروءة</BaseButton>
-      <div v-if="notificationStore.notifications.length">
+      <ResourceFeedback
+        :loading="notificationStore.loading"
+        :error="notificationStore.error"
+      />
+      <div v-if="notificationStore.displayedNotifications.length">
         <div
-          v-for="n in notificationStore.notifications"
+          v-for="n in notificationStore.displayedNotifications"
           :key="n.id"
           class="flex flex--justify-between flex--center p-3 border-bottom"
           :class="{ 'bg-surface-soft': !n.is_read }"
@@ -48,10 +52,26 @@
         </div>
       </div>
       <EmptyState
-        v-else
+        v-else-if="!notificationStore.loading && !notificationStore.error"
         title="لا توجد إشعارات"
-        description="جميع الإشعارات مقروءة"
       />
+      <div
+        v-if="notificationStore.hasPreviousPage || notificationStore.nextCursor"
+        class="flex gap-2 mt-3"
+      >
+        <BaseButton
+          :disabled="notificationStore.loading || !notificationStore.hasPreviousPage"
+          @click="notificationStore.changePage('previous')"
+        >
+          الأحدث
+        </BaseButton>
+        <BaseButton
+          :disabled="notificationStore.loading || !notificationStore.nextCursor"
+          @click="notificationStore.changePage('next')"
+        >
+          الأقدم
+        </BaseButton>
+      </div>
     </div>
   </BaseCard>
 </template>
@@ -64,6 +84,7 @@ import { useRouter } from 'vue-router'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import RelativeDate from '@/components/ui/RelativeDate.vue'
+import ResourceFeedback from '@/components/ui/ResourceFeedback.vue'
 import { useNotificationStore } from '@/features/notifications/stores/notifications'
 
 const notificationStore = useNotificationStore()

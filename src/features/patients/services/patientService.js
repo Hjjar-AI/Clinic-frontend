@@ -9,7 +9,7 @@ export default {
   ...base,
   restore(id, version) { return apiClient.post(`/patients/${id}/restore/`, { version }).then(unwrapResponse) },
   anonymize(id, version) { return apiClient.post(`/patients/${id}/anonymize/`, { version }).then(unwrapResponse) },
-  riskHistory(id, offset = 0) { return apiClient.get(`/patients/${id}/risk_history/`, { params: { offset, per_page: 20 } }).then(unwrapResponse) },
+  riskHistory(id, offset = 0, perPage = 20) { return apiClient.get(`/patients/${id}/risk_history/`, { params: { offset, per_page: perPage } }).then(unwrapResponse) },
   timeline(id, offset = 0) { return apiClient.get(`/patients/${id}/timeline/`, { params: { offset, per_page: 20 } }).then(unwrapResponse) },
   async search(params, signal) {
     const res = await apiClient.get('/patients/search', { params, signal })
@@ -27,8 +27,8 @@ export default {
     const res = await apiClient.get(`/patients/${patientId}/visits/`, { params })
     return unwrapResponse(res)
   },
-  async getDocuments(patientId) {
-    const res = await apiClient.get(`/patients/${patientId}/documents`)
+  async getDocuments(patientId, params = {}) {
+    const res = await apiClient.get(`/patients/${patientId}/documents`, { params })
     return unwrapResponse(res)
   },
   async uploadDocument(patientId, formData) {

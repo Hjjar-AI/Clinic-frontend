@@ -15,6 +15,7 @@
           <Icon icon="scale-balanced" /> مطابقة السجلات
         </BaseButton>
         <BaseButton
+          v-if="authStore.can('export_reports')"
           variant="secondary"
           size="sm"
           :loading="downloadingSummary"
@@ -23,6 +24,7 @@
           <Icon icon="file-alt" /> ملخص شهري
         </BaseButton>
         <BaseButton
+          v-if="authStore.can('export_reports')"
           variant="secondary"
           size="sm"
           :loading="downloadingPerformance"
@@ -31,6 +33,7 @@
           <Icon icon="user-md" /> أداء الأطباء
         </BaseButton>
         <a
+          v-if="authStore.can('export_reports')"
           :href="excelExportUrl"
           class="btn btn--success"
         >

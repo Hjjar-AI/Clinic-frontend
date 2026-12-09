@@ -40,7 +40,7 @@
               />
             </div>
             <SlotToken
-              v-else-if="canManage"
+              v-else-if="canManage && timeSlots.includes(slot)"
               state="available"
               @click="newAppointment(slot)"
             >
@@ -76,6 +76,7 @@ import { useAutoCleanup } from '@/composables/useAutoCleanup'
 import { useDate } from '@/composables/useDate'
 import AppointmentBlock from '@/features/appointments/components/AppointmentBlock.vue'
 import SlotToken from '@/features/appointments/components/SlotToken.vue'
+import { clockMinutes, formatClock, useTimeSlots } from '@/features/appointments/composables/useTimeSlots'
 
 const props = defineProps({
   currentDateStr: { type: String, required: true },
@@ -89,6 +90,7 @@ const emit = defineEmits(['drop-slot'])
 const router = useRouter()
 const { toISODate } = useDate()
 const { add } = useAutoCleanup()
+const { slotDuration, workStart } = useTimeSlots()
 
 const slotHeight = computed(() => {
   const vh = window.innerHeight
@@ -103,12 +105,12 @@ const isToday = computed(() => {
   return props.currentDateStr === toISODate(new Date())
 })
 
-const showTimeIndicator = computed(() => isToday.value)
+const showTimeIndicator = computed(() => isToday.value && displaySlots.value.length > 0)
 
 const currentTimeTop = computed(() => {
   const minutes = now.value.getHours() * 60 + now.value.getMinutes()
   const startMinutes = clockMinutes(displaySlots.value[0])
-  const endMinutes = clockMinutes(displaySlots.value.at(-1)) + 30
+  const endMinutes = clockMinutes(displaySlots.value.at(-1)) + slotDuration.value
   if (minutes < startMinutes || minutes > endMinutes) return -10
   const totalRange = endMinutes - startMinutes
   const elapsed = minutes - startMinutes
@@ -116,20 +118,18 @@ const currentTimeTop = computed(() => {
   return (elapsed / totalRange) * totalHeight
 })
 
-function clockMinutes(clock) {
-  const [hour, minute] = String(clock || '').split(':').map(Number)
-  return hour * 60 + minute
-}
 const displaySlots = computed(() => {
-  const base = props.timeSlots.map(clockMinutes).filter(Number.isFinite)
-  if (!base.length) return []
-  const step = base.length > 1 ? base[1] - base[0] : 30
-  if (step <= 0) return props.timeSlots
+  const base = props.timeSlots.map(clockMinutes)
+  const step = slotDuration.value
+  const anchor = workStart.value
+  if (!Number.isInteger(step) || step <= 0 || !Number.isFinite(anchor)) return []
   const bookings = props.appointments.filter(row => row.appointment_date === props.currentDateStr && Number.isFinite(clockMinutes(row.appointment_time)))
-  const first = Math.min(base[0], ...bookings.map(row => Math.floor(clockMinutes(row.appointment_time) / step) * step))
-  const last = Math.min(1439, Math.max(base.at(-1), ...bookings.map(row => Math.floor((clockMinutes(row.appointment_time) + (row.duration_minutes ?? 30) - 1) / step) * step)))
+  const slotFor = minute => anchor + Math.floor((minute - anchor) / step) * step
+  const first = Math.min(base[0] ?? Infinity, ...bookings.map(row => slotFor(clockMinutes(row.appointment_time))))
+  const last = Math.min(1439, Math.max(base.at(-1) ?? -Infinity, ...bookings.map(row =>
+    slotFor(clockMinutes(row.appointment_time) + (row.duration_minutes ?? step) - 1))))
   const slots = []
-  for (let minute = first; minute <= last; minute += step) slots.push(`${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`)
+  for (let minute = first; minute <= last; minute += step) slots.push(formatClock(Math.max(0, minute)))
   return slots
 })
 
@@ -137,11 +137,11 @@ function appointmentsForSlot(slot) {
   const minutes = clockMinutes
   const start = minutes(slot)
   const index = displaySlots.value.indexOf(slot)
-  const end = index + 1 < displaySlots.value.length ? minutes(displaySlots.value[index + 1]) : start + 30
+  const end = index + 1 < displaySlots.value.length ? minutes(displaySlots.value[index + 1]) : start + slotDuration.value
   return props.appointments.filter(appointment => {
     if (appointment.appointment_date !== props.currentDateStr) return false
     const time = minutes(appointment.appointment_time)
-    return time < end && time + (appointment.duration_minutes ?? 30) > start
+    return time < end && time + (appointment.duration_minutes ?? slotDuration.value) > start
   })
 }
 

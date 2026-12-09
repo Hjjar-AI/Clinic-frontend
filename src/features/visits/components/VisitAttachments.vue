@@ -6,7 +6,7 @@
     :read="visitService.attachments"
     v-slot="{ items }"
   >
-    <p v-if="!editable">
+    <p v-if="['final', 'locked'].includes(visit.status)">
       مرفقات الزيارة المعتمدة للقراءة فقط؛ افتح تعديلاً موثقاً لتغييرها.
     </p>
     <label
@@ -24,7 +24,7 @@
       >
     </label>
     <BaseButton
-      v-if="pendingFiles.length && !busy"
+      v-if="editable && pendingFiles.length && !busy"
       @click="upload"
     >
       إعادة نفس الطلب للملفات المتبقية
@@ -41,6 +41,7 @@
     >
       <span>{{ file.original_filename }}</span>
       <BaseButton
+        v-if="canManage"
         :disabled="busy"
         @click="download(file)"
       >
@@ -74,7 +75,8 @@ const { confirm } = useConfirmDialog()
 const panel = ref(null), input = ref(null), busy = ref(false), writeError = ref(''), pendingFiles = ref([])
 let version = props.visit.version
 watch(() => props.visit.version, value => { if (!busy.value) version = value })
-const editable = computed(() => auth.can('manage_patient_documents') && ['draft', 'amended'].includes(props.visit.status))
+const canManage = computed(() => auth.can('manage_patient_documents'))
+const editable = computed(() => canManage.value && ['draft', 'amended'].includes(props.visit.status))
 function choose(files) { pendingFiles.value = Array.from(files || []); upload() }
 async function upload() {
   if (busy.value || !editable.value) return
@@ -93,13 +95,15 @@ async function upload() {
   finally { busy.value = false }
 }
 async function remove(file) {
-  if (busy.value || !await confirm('إزالة المرفق من الزيارة الحالية مع الاحتفاظ بالتاريخ؟')) return
+  if (!editable.value || busy.value || !await confirm('إزالة المرفق من الزيارة الحالية مع الاحتفاظ بالتاريخ؟')) return
+  if (!editable.value || busy.value) return
   busy.value = true; writeError.value = ''
   try { version = await visitService.removeAttachment(props.visit.id, file.id, version); emit('changed', version); await panel.value.reload() }
   catch { writeError.value = 'تعذر تأكيد إزالة المرفق.' }
   finally { busy.value = false }
 }
 async function download(file) {
+  if (!canManage.value) return
   try { const response = await visitService.attachmentPdf(props.visit.id, file.id); downloadBlob(response.data, file.original_filename) }
   catch { writeError.value = 'تعذر تنزيل المرفق.' }
 }

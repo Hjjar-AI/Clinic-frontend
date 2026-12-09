@@ -81,8 +81,7 @@
               v-if="canTransition(item, 'paid')"
               size="xs"
               variant="success"
-              confirm-message="تأكيد استلام الدفعة؟"
-              @confirmed="transitionInvoice(item, 'paid')"
+              @click="payInvoice(item)"
             >
               دفع
             </BaseButton>
@@ -108,6 +107,37 @@
         </template>
       </ListView>
     </BaseCard>
+    <BaseModal
+      :model-value="Boolean(paymentInvoice)"
+      title="تأكيد استلام الدفعة"
+      :loading="paymentPending"
+      @update:model-value="closePayment"
+    >
+      <FormSelect
+        v-model="paymentMethod"
+        label="طريقة الدفع"
+        placeholder="اختر طريقة الدفع"
+        :options="paymentMethods"
+        :disabled="paymentPending"
+        required
+      />
+      <template #footer>
+        <BaseButton
+          :disabled="!paymentMethod"
+          :loading="paymentPending"
+          @click="recordPayment"
+        >
+          تأكيد الدفع
+        </BaseButton>
+        <BaseButton
+          variant="secondary"
+          :disabled="paymentPending"
+          @click="paymentInvoice = null"
+        >
+          إلغاء
+        </BaseButton>
+      </template>
+    </BaseModal>
   </div>
 </template>
 
@@ -115,8 +145,10 @@
 import { STATUS_TRANSITIONS } from '@/constants/statusConstants'
 import { computed, ref } from 'vue'
 
+import BaseModal from '@/components/ui/BaseModal.vue'
 import Breadcrumb from '@/components/ui/Breadcrumb.vue'
 import DateCell from '@/components/ui/DateCell.vue'
+import FormSelect from '@/components/ui/FormSelect.vue'
 import ListView from '@/components/ui/ListView.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import StatusCell from '@/components/ui/StatusCell.vue'
@@ -126,6 +158,7 @@ import { useFormatters } from '@/composables/useFormatters'
 import { useRouteFilters } from '@/composables/useRouteFilters'
 import { statusPresentation } from '@/constants/statusPresentation'
 import { useAuthStore } from '@/features/auth/stores/auth'
+import { paymentMethods } from '@/features/billing/model/paymentMethods'
 import invoiceService from '@/features/billing/services/invoiceService'
 import { CONFIRM } from '@/utils/confirmMessages'
 import { downloadBlob } from '@/utils/download'
@@ -135,6 +168,9 @@ const { formatMoney } = useFormatters()
 const authStore = useAuthStore()
 const { confirm, prompt } = useConfirmDialog()
 const refreshKey = ref(0)
+const paymentInvoice = ref(null)
+const paymentMethod = ref('')
+const paymentPending = ref(false)
 
 const filters = useRouteFilters({
   search: '',
@@ -216,9 +252,36 @@ function refreshAll() {
 
 function canTransition(item, target) { return authStore.can('manage_billing') && (STATUS_TRANSITIONS.invoice[item.status] || []).includes(target) }
 
-async function transitionInvoice(invoice, status, reason = '') {
-  await invoiceService.transition(invoice.id, status, invoice.version, reason)
+async function transitionInvoice(invoice, status, reason = '', method) {
+  await invoiceService.transition(invoice.id, status, invoice.version, reason, method)
   refreshAll()
+}
+
+async function payInvoice(invoice) {
+  if (!canTransition(invoice, 'paid')) return
+  if (invoice.payment_method) {
+    if (await confirm('تأكيد استلام الدفعة؟')) {
+      try { await transitionInvoice(invoice, 'paid') } catch { /* Shared API feedback. */ }
+    }
+    return
+  }
+  paymentMethod.value = ''
+  paymentInvoice.value = { id: invoice.id, version: invoice.version, status: invoice.status }
+}
+
+function closePayment(open) {
+  if (!open) paymentInvoice.value = null
+}
+
+async function recordPayment() {
+  const invoice = paymentInvoice.value
+  if (paymentPending.value || !invoice || !paymentMethod.value || !canTransition(invoice, 'paid')) return
+  paymentPending.value = true
+  try {
+    await transitionInvoice(invoice, 'paid', '', paymentMethod.value)
+    paymentInvoice.value = null
+  } catch { /* Shared API feedback leaves the payment available for retry. */ }
+  finally { paymentPending.value = false }
 }
 
 async function cancelInvoice(invoice) {

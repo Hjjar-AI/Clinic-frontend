@@ -47,6 +47,7 @@
     </BaseCard>
 
     <DangerZone
+      v-if="canRestore"
       title="استيراد واستعادة النظام"
       description="قد تؤدي هذه العملية إلى مسح كافة السجلات الحالية. تأكد من اختيار الملف الصحيح."
     >
@@ -142,7 +143,7 @@
           </p>
           <form
             class="flex flex--column gap-2"
-            @submit.prevent="$emit('execute-restore', { ...options, confirm_clear: true, confirmation_phrase: confirmationPhrase, preview_token: previewData.preview_token })"
+            @submit.prevent="executeRestore"
           >
             <ConfirmCheckbox
               v-model="confirmExecute"
@@ -191,6 +192,7 @@ import FormField from '@/components/ui/FormField.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 
 const props = defineProps({
+  canRestore: { type: Boolean, default: false },
   backupLoading: { type: Boolean, default: false },
   previewLoading: { type: Boolean, default: false },
   restoreLoading: { type: Boolean, default: false },
@@ -205,6 +207,15 @@ const confirmClear = ref(false)
 const confirmExecute = ref(false)
 const confirmationPhrase = ref('')
 const options = ref({ patients: true, medications: true, diagnoses: true })
+function executeRestore() {
+  if (!props.canRestore || !confirmExecute.value || confirmationPhrase.value !== 'RESTORE CLINIC') return
+  emit('execute-restore', {
+    ...options.value,
+    confirm_clear: true,
+    confirmation_phrase: confirmationPhrase.value,
+    preview_token: props.previewData?.preview_token,
+  })
+}
 watch(() => props.previewData, () => { confirmExecute.value = false; confirmationPhrase.value = '' }, { flush: 'sync' })
 watch(options, () => { confirmExecute.value = false; emit('preview-reset') }, { deep: true, flush: 'sync' })
 </script>

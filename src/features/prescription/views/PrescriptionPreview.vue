@@ -65,7 +65,7 @@
         class="mb-3"
       />
 
-      <BaseCard>
+      <BaseCard v-if="canIssue">
         <CardHeader
           variant="neutral"
           icon="stamp"
@@ -155,6 +155,9 @@
           />
         </div>
       </BaseCard>
+      <p v-else>
+        إصدار الوصفة متاح للطبيب أو المدير المخول بتعديل الزيارة.
+      </p>
     </div>
     <PrescriptionHistory
       v-if="auth.can('view_visits') && auth.can('export_pdf')"
@@ -192,12 +195,14 @@ import {
   rememberPaperOptions,
 } from '@/features/prescription/services/prescriptionPaper'
 import prescriptionService from '@/features/prescription/services/prescriptionService'
+import { canSignVisit } from '@/features/visits/model/visitActions'
 import { unwrapResponse } from '@/services/apiClient'
 import { onSessionChange, sessionGeneration } from '@/services/sessionState'
 
 const route = useRoute()
 const visitId = route.params.visitId
 const auth = useAuthStore()
+const canIssue = computed(() => canSignVisit(auth) && auth.can('export_pdf'))
 const snapshot = ref(null)
 const previewToken = ref('')
 const historyRefresh = ref(0)
@@ -374,7 +379,7 @@ const { loading: generating, execute: doGenerate } = useApi(async () => {
     payload.stamp = dataUrl
   }
 
-  if (disposed || epoch !== sessionGeneration()) return
+  if (disposed || epoch !== sessionGeneration() || !canIssue.value) return
   const response = await prescriptionService.generate(payload)
   if (disposed || epoch !== sessionGeneration()) return
   replacePdf(prescriptionUrl, response.data)
@@ -405,6 +410,7 @@ async function createCalibration() {
 }
 
 async function generatePdf() {
+  if (!canIssue.value) return
   try {
     await doGenerate()
   } catch {

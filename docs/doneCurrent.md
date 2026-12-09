@@ -1,6 +1,16 @@
 # Verification evidence
 
-Updated **2026-11-18**. [Remaining work](workCurrent.md) · [UI ownership](ui.md) · [Procedures](verification.md). Source completion, builds and browser evidence have distinct scopes.
+Updated **2026-12-10**. [Remaining work](workCurrent.md) · [UI ownership](ui.md) · [Procedures](verification.md). Source completion, builds and browser evidence have distinct scopes.
+
+## Frontend and backend mismatch fixes (2026-12-10)
+
+Visit drafts retain their opening versions and changed fields. A newer server version pauses restoration for review. Patient profile and document corrections reset verification when evidence changes, with an explicit confirmation for fresh verification. Merge confirmation is sent with the preview token and versions. Appointment and invoice editors retain date-only values. The calendar uses server scheduling defaults and disables moves for completed appointments. Draft invoice edits preserve associations, and payment can capture a missing method.
+
+Signing, issuance, exports, attachment downloads, patient section reads and restore controls use the applicable backend grants and lifecycle rules. Text scales send string answers and retain saved values. Patient health summaries use approved risk, notifications and documents use their cursors, and password errors target the appropriate fields. [Coordinated backend changes](../../backend/docs/doneCurrent.md#frontend-and-backend-mismatch-fixes-2026-12-10).
+
+Linux Node **24.21.0** parsed **36** changed source files, including **23** Vue templates. **332** local references resolved. Read-only ESLint reported zero errors, with warnings in the touched sources. Isolated synthetic probes covered stale draft review, a date round trip in `America/Los_Angeles`, configured slots, completed appointment edits, invoice associations and payment, document and notification paging with polling, clinical and export permissions, approved risk and password errors.
+
+Verification used source and synthetic data. Browser, live HTTP, database integration, builds, suites, migrations and clinic storage were outside this verification run.
 
 ## Workflow maintenance (2026-11-18)
 

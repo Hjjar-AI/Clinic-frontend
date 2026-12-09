@@ -20,14 +20,14 @@
           تعديل الزيارة
         </BaseButton>
         <BaseButton
-          v-if="authStore.can('export_pdf') && visit?.status !== 'draft'"
+          v-if="canIssueVisitDocument(authStore, 'export_pdf', visit)"
           variant="secondary"
           :to="{ name: 'PrescriptionPreview', params: { visitId } }"
         >
           روشتة طبية
         </BaseButton>
         <BaseButton
-          v-if="authStore.can('view_referrals') && visit?.status !== 'draft'"
+          v-if="canIssueVisitDocument(authStore, 'view_referrals', visit)"
           variant="secondary"
           :to="{ name: 'ReferralLetter', params: { visitId } }"
         >
@@ -260,6 +260,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
+import { canIssueVisitDocument, canSignVisit } from '@/features/visits/model/visitActions'
 
 import PageContainer from '@/components/layout/PageContainer.vue'
 import Badge from '@/components/ui/Badge.vue'
@@ -344,9 +345,15 @@ function labStatusLabel(status) {
   )
 }
 
-function canTransition(target) { return authStore.can('edit_visit') && (STATUS_TRANSITIONS.visit[visit.value?.status] || []).includes(target) }
+function canTransition(target) {
+  const status = visit.value?.status
+  const signsRevision = target === 'final' || (target === 'locked' && status === 'amended')
+  const allowed = signsRevision ? canSignVisit(authStore) : authStore.can('edit_visit')
+  return allowed && (STATUS_TRANSITIONS.visit[status] || []).includes(target)
+}
 
 async function transitionVisit(status, reason = '') {
+  if (!canTransition(status)) return
   try {
     visit.value = await visitService.transition(
       visitId,

@@ -45,5 +45,24 @@ let sourceId=null
 async function load(){loading.value=true;error.value='';try{const data=await patientService.findDuplicates({...props.patient,exclude_id:props.patient.id,include_reviewed:includeReviewed.value});matches.value=data.matches||[];searched.value=true}catch{error.value='تعذر البحث عن الملفات المتشابهة'}finally{loading.value=false}}
 async function dismiss(match,status){loading.value=true;try{const data=await patientService.reviewDuplicate(props.patient.id,{other_id:match.id,status,reason:'مراجعة اختيارية من شاشة المريض',version:props.patient.version});emit('changed',data.version);matches.value=matches.value.filter(row=>row.id!==match.id)}catch{error.value='تعذرت المراجعة؛ أعد تحميل الملف'}finally{loading.value=false}}
 async function preview(match){loading.value=true;error.value='';try{sourceId=match.id;mergePreview.value=await patientService.previewMerge(match.id,props.patient.id);mergeReason.value='';confirmed.value=false;showPreview.value=true}catch{error.value='تعذرت معاينة الدمج؛ أعد تحميل الملف'}finally{loading.value=false}}
-async function merge(){if(!confirmed.value||!mergeReason.value.trim()||loading.value)return;loading.value=true;try{const data=await patientService.mergePatient(sourceId,{token:mergePreview.value.token,reason:mergeReason.value,version:mergePreview.value.version,target_version:mergePreview.value.target_version});showPreview.value=false;matches.value=[];emit('changed',data.version,true)}catch{error.value='تعذر الدمج أو تغيرت السجلات؛ ألغ المعاينة وأعد المحاولة'}finally{loading.value=false}}
+async function merge() {
+  if (!confirmed.value || !mergeReason.value.trim() || loading.value) return
+  loading.value = true
+  try {
+    const data = await patientService.mergePatient(sourceId, {
+      token: mergePreview.value.token,
+      reason: mergeReason.value,
+      version: mergePreview.value.version,
+      target_version: mergePreview.value.target_version,
+      confirm_merge: confirmed.value,
+    })
+    showPreview.value = false
+    matches.value = []
+    emit('changed', data.version, true)
+  } catch {
+    error.value = 'تعذر الدمج أو تغيرت السجلات؛ ألغ المعاينة وأعد المحاولة'
+  } finally {
+    loading.value = false
+  }
+}
 </script>

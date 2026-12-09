@@ -2,11 +2,15 @@
 import apiClient from '@/services/apiClient'
 import { unwrapResponse } from '@/services/apiClient'
 import { createCrudService } from '@/services/baseCrudService'
+import { toCommand } from '@/services/contracts'
 
 const base = createCrudService('/appointments', 'appointment')
 
 export default {
   ...base,
+  async update(id, data) {
+    return unwrapResponse(await apiClient.patch(`/appointments/${id}/`, toCommand('appointment', data)))
+  },
   async raw(params, signal) { return unwrapResponse(await apiClient.get('/appointments/raw/', { params, signal })) },
   async next(patientId) { return unwrapResponse(await apiClient.get(`/appointments/next/${patientId}/`)) },
   async getCalendar(view, date, doctorId) {

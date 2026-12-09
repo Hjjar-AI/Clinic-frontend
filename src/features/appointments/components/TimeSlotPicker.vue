@@ -39,7 +39,7 @@
       class="text-muted"
     >جاري تحميل المواعيد...</small>
     <small
-      v-if="!loading && slots.length === 0"
+      v-if="!disabled && !loading && slots.length === 0"
       class="text-muted"
     >لا توجد مواعيد متاحة في هذا التاريخ</small>
   </FormField>
@@ -58,7 +58,7 @@ const props = defineProps({
   modelValue: { type: String, default: '' },
   doctorId: { type: [Number, String], default: null },
   date: { type: String, default: '' },
-  duration: { type: Number, default: 30 },
+  duration: { type: Number, required: true },
   label: { type: String, default: '' },
   required: { type: Boolean, default: false },
   error: { type: String, default: '' },
@@ -77,6 +77,12 @@ const { parseDate, toISODate } = useDate()
 async function fetchSlots() {
   if (cancelTokenSource) {
     cancelTokenSource.cancel('New slots request')
+    cancelTokenSource = null
+  }
+  if (props.disabled || !Number.isInteger(props.duration) || props.duration < 1 || props.duration > 1440) {
+    slots.value = []
+    loading.value = false
+    return
   }
   if (!props.doctorId || !props.date) {
     cancelTokenSource = null
@@ -114,7 +120,7 @@ async function fetchSlots() {
   }
 }
 
-watch(() => [props.doctorId, props.date, props.duration], fetchSlots, { immediate: true })
+watch(() => [props.doctorId, props.date, props.duration, props.disabled], fetchSlots, { immediate: true })
 
 onBeforeUnmount(() => {
   if (cancelTokenSource) {

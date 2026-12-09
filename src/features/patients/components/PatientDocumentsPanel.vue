@@ -7,7 +7,7 @@
     />
     <BaseButton
       :loading="loading"
-      @click="load"
+      @click="load()"
     >
       تحديث المستندات
     </BaseButton>
@@ -38,6 +38,7 @@
             aria-label="تاريخ المستند"
             type="date"
             class="form-control"
+            @input="invalidateVerification"
           >
         </FormField>
         <FormField label="المصدر">
@@ -45,6 +46,7 @@
             v-model="draft.source"
             class="form-control"
             maxlength="200"
+            @input="invalidateVerification"
           >
         </FormField>
         <FormField label="الكاتب أو مقدم الخدمة">
@@ -52,13 +54,15 @@
             v-model="draft.provider"
             class="form-control"
             maxlength="200"
+            @input="invalidateVerification"
           >
         </FormField>
         <FormField label="التحقق">
           <select
-            v-model="draft.verification"
+            :value="draft.verification"
             aria-label="التحقق"
             class="form-control"
+            @change="selectVerification($event.target.value)"
           >
             <option value="unknown">
               غير معروف
@@ -67,8 +71,9 @@
               مبلّغ
             </option>
             <option
-              v-if="auth.user?.role === 'doctor' || auth.user?.role === 'admin'"
+              v-if="canVerify || draft.verification === 'verified'"
               value="verified"
+              :disabled="!canVerify"
             >
               تم التحقق
             </option>
@@ -153,10 +158,17 @@
         </BaseButton>
       </div>
     </article>
+    <BaseButton
+      v-if="nextCursor"
+      :loading="loading"
+      @click="load(nextCursor)"
+    >
+      عرض مستندات أقدم
+    </BaseButton>
   </section>
 </template>
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 
 import AlertBar from '@/components/ui/AlertBar.vue'
 import DateCell from '@/components/ui/DateCell.vue'
@@ -164,15 +176,19 @@ import FormField from '@/components/ui/FormField.vue'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import { useAuthStore } from '@/features/auth/stores/auth'
 import patientService from '@/features/patients/services/patientService'
+import { normalizeCursorResponse } from '@/utils/cursorResponse'
 import { downloadBlob } from '@/utils/download'
 const props = defineProps({ patient: { type: Object, required: true } })
 const auth = useAuthStore(),
   { confirm } = useConfirmDialog()
 const documents = ref([]),
+  nextCursor = ref(null),
   selected = ref(null),
   file = ref(null),
   loading = ref(false),
   error = ref('')
+const canVerify = computed(() => ['doctor', 'admin'].includes(auth.user?.role))
+let verificationConfirmed = false
 const draft = reactive({
   document_date: '',
   source: '',
@@ -183,6 +199,7 @@ const draft = reactive({
 })
 let version = null
 function reset() {
+  verificationConfirmed = false
   selected.value = null
   file.value = null
   Object.assign(draft, {
@@ -195,17 +212,27 @@ function reset() {
   })
 }
 function edit(row) {
+  verificationConfirmed = false
   selected.value = row
   version = row.version
   for (const key of Object.keys(draft)) draft[key] = row[key] || ''
 }
-async function load() {
+function invalidateVerification() {
+  verificationConfirmed = false
+  if (draft.verification === 'verified') draft.verification = 'reported'
+}
+function selectVerification(value) {
+  draft.verification = value
+  verificationConfirmed = value === 'verified'
+}
+async function load(cursor = null) {
   loading.value = true
+  error.value = ''
   try {
-    const data = await patientService.getDocuments(props.patient.id)
-    documents.value = Array.isArray(data)
-      ? data
-      : data.items || data.results || []
+    const data = await patientService.getDocuments(props.patient.id, { cursor: cursor || undefined })
+    const page = normalizeCursorResponse(data, { strict: true })
+    documents.value = cursor ? [...documents.value, ...page.items] : page.items
+    nextCursor.value = page.nextCursor
   } catch {
     error.value = 'تعذر تحميل المستندات'
   } finally {
@@ -221,6 +248,8 @@ async function save() {
       await patientService.updateDocument(props.patient.id, selected.value.id, {
         ...draft,
         document_date: draft.document_date || null,
+        verification: draft.verification === 'verified' && !verificationConfirmed ? undefined : draft.verification,
+        confirm_verification: verificationConfirmed ? true : undefined,
         version,
       })
     } else {

@@ -4,6 +4,11 @@
     retryable
     @retry="loadPatient"
   />
+  <ResourceFeedback
+    :error="approvedRiskError"
+    retryable
+    @retry="retryApprovedRisk"
+  />
   <PatientDetailLayout
     :status="pageStatus"
     :patient="patient"
@@ -34,21 +39,25 @@ import { useRoute, useRouter } from 'vue-router'
 import ResourceFeedback from '@/components/ui/ResourceFeedback.vue'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import { useDate } from '@/composables/useDate'
+import { useLatestResource } from '@/composables/useLatestResource'
 import { useFormatters } from '@/composables/useFormatters'
 import { useNotify } from '@/composables/useNotify'
 import { usePageStatus } from '@/composables/usePageStatus'
 import appointmentService from '@/features/appointments/services/appointmentService'
+import { useAuthStore } from '@/features/auth/stores/auth'
 import PatientDetailLayout from '@/features/patients/components/PatientDetailLayout.vue'
 import patientService from '@/features/patients/services/patientService'
 import { usePatientStore } from '@/features/patients/stores/patients'
 import { fetchCatalog } from '@/utils/catalogFetch'
 import { downloadBlob } from '@/utils/download'
 import { fullName as getFullName } from '@/utils/normalize'
+import { getRiskInfo } from '@/utils/riskLevels'
 
 const route = useRoute()
 const router = useRouter()
 
 const patientStore = usePatientStore()
+const auth = useAuthStore()
 
 const { formatDate, parseDate } = useDate()
 const { toArabicNumerals: toArabic } = useFormatters()
@@ -63,9 +72,20 @@ const visits = ref([])
 const patientAppointments = ref([])
 const careTeamMembers = ref([])
 
-const latestVisit = computed(() => visits.value[0] || null)
+const latestVisit = computed(() => auth.can('view_visits') ? visits.value[0] || null : null)
+const {
+  data: approvedRisk,
+  loading: approvedRiskLoading,
+  error: approvedRiskError,
+  retry: retryApprovedRisk,
+} = useLatestResource(
+  () => auth.can('view_visits') ? patient.value?.id : null,
+  async id => id ? (await patientService.riskHistory(id, 0, 1)).items[0] || null : null,
+  'تعذر تحميل تقييم المخاطر المعتمد',
+)
 
 const healthSummaryItems = computed(() => {
+  if (!auth.can('view_visits')) return []
   const unavailable = sectionErrors.value.some((message) =>
     message.includes('الزيارات'),
   )
@@ -90,14 +110,19 @@ const healthSummaryItems = computed(() => {
       value: diagnoses[0]?.arabic_name || diagnoses[0]?.name || 'غير محدد',
     },
     { label: 'مستوى الرعاية', value: latest?.level_of_care || 'غير محدد' },
-    {
-      label: 'المخاطر',
-      value:
-        latest?.suicide_risk_level === 'High' ||
-        latest?.violence_risk_level === 'High'
-          ? 'مرتفع'
-          : '—',
-    },
+    ...approvedRiskItems.value,
+  ]
+})
+
+const approvedRiskItems = computed(() => {
+  if (approvedRiskError.value) return [{ label: 'المخاطر المعتمدة', value: 'غير متاح' }]
+  if (approvedRiskLoading.value) return [{ label: 'المخاطر المعتمدة', value: 'جاري التحميل' }]
+  const risk = approvedRisk.value
+  if (!risk) return [{ label: 'المخاطر المعتمدة', value: 'لا يوجد تقييم معتمد' }]
+  return [
+    { label: 'خطر الانتحار المعتمد', value: getRiskInfo(risk.suicide_risk_level).label },
+    { label: 'خطر العنف المعتمد', value: getRiskInfo(risk.violence_risk_level).label },
+    { label: 'تاريخ الزيارة المعتمدة', value: formatDate(risk.visit_date) },
   ]
 })
 
@@ -119,13 +144,16 @@ onMounted(loadPatient)
 
 async function loadVisits() {
   const patientId = patient.value?.id
-  if (!patientId) return
+  if (!patientId || !auth.can('view_visits')) {
+    visits.value = []
+    return
+  }
   try {
     const list = await fetchCatalog(
       (params) => patientService.getVisits(patientId, params),
       'visits',
     )
-    if (patient.value?.id !== patientId) return
+    if (patient.value?.id !== patientId || !auth.can('view_visits')) return
     visits.value = [...list].sort((a, b) => {
       const da = parseDate(a.visit_date)
       const db = parseDate(b.visit_date)
@@ -133,9 +161,29 @@ async function loadVisits() {
       return db.getTime() - da.getTime()
     })
   } catch {
-    if (patient.value?.id !== patientId) return
+    if (patient.value?.id !== patientId || !auth.can('view_visits')) return
     visits.value = []
     sectionErrors.value.push('تعذر تحميل الزيارات')
+  }
+}
+
+async function loadAppointments() {
+  const patientId = patient.value?.id
+  if (!patientId || !auth.can('view_appointments')) {
+    patientAppointments.value = []
+    return
+  }
+  try {
+    const list = await fetchCatalog(
+      (params) => appointmentService.getByPatient(patientId, params),
+      'appointments',
+    )
+    if (patient.value?.id === patientId && auth.can('view_appointments'))
+      patientAppointments.value = list
+  } catch {
+    if (patient.value?.id !== patientId || !auth.can('view_appointments')) return
+    patientAppointments.value = []
+    sectionErrors.value.push('تعذر تحميل المواعيد')
   }
 }
 
@@ -152,18 +200,6 @@ async function loadPatient() {
   }
 
   if (patient.value) {
-    const loadAppointments = async () => {
-      try {
-        patientAppointments.value = await fetchCatalog(
-          (params) => appointmentService.getByPatient(patient.value.id, params),
-          'appointments',
-        )
-      } catch {
-        patientAppointments.value = []
-        sectionErrors.value.push('تعذر تحميل المواعيد')
-      }
-    }
-
     await Promise.allSettled([
       loadVisits(),
       loadAppointments(),

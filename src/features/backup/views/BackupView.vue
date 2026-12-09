@@ -1,5 +1,6 @@
 <template>
   <BackupLayout
+    :can-restore="canRestore"
     :backup-loading="backupLoading"
     :preview-loading="previewLoading"
     :restore-loading="restoreLoading"
@@ -14,14 +15,17 @@
 </template>
 
 <script setup>
-import { onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 
 import { useApi } from '@/composables/useApi'
+import { useAuthStore } from '@/features/auth/stores/auth'
 import BackupLayout from '@/features/backup/components/BackupLayout.vue'
 import backupService from '@/features/backup/services/backupService'
 import { unwrapResponse } from '@/services/apiClient'
 import { downloadBlob } from '@/utils/download'
 
+const auth = useAuthStore()
+const canRestore = computed(() => auth.user?.role === 'admin' && auth.can('manage_backup'))
 let generation = 0
 onBeforeUnmount(() => {
   generation += 1
@@ -64,7 +68,7 @@ const { loading: previewLoading, execute: doPreview } = useApi(async () => {
 })
 
 const handlePreviewRestore = (options) => {
-  if (restoreLoading.value) return
+  if (!canRestore.value || restoreLoading.value) return
   resetPreview()
   restoreOptions.value = { ...options }
   doPreview().catch(() => {})
@@ -78,6 +82,7 @@ const { loading: restoreLoading, execute: doRestore } = useApi(async () => {
 
 const handleExecuteRestore = (options) => {
   if (
+    !canRestore.value ||
     restoreLoading.value ||
     previewLoading.value ||
     !previewData.value?.preview_token ||

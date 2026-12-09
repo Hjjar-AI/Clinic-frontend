@@ -19,7 +19,7 @@ export default {
     return unwrapResponse(res)
   },
   async changePassword(data) {
-    const res = await apiClient.post('/auth/change-password/', data)
+    const res = await apiClient.post('/auth/change-password/', data, { silentError: true })
     return unwrapResponse(res)
   }
 }

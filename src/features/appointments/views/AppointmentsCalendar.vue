@@ -7,7 +7,7 @@
   />
   <CalendarLayout
     :view="view"
-    :can-manage-users="authStore.can('manage_users')"
+    :can-manage-users="canFilterDoctors"
     :can-manage-appointments="authStore.can('manage_appointments')"
     :filters="filters"
     :doctor-filter-fields="doctorFilterFields"
@@ -61,6 +61,8 @@ const {
 } = useCalendar()
 const { timeSlots } = useTimeSlots()
 const authStore = useAuthStore()
+const canFilterDoctors = computed(() => authStore.user?.role === 'admin' &&
+  (authStore.can('manage_users') || authStore.can('view_patients')))
 const userStore = useUserStore()
 const appointmentStore = useAppointmentStore()
 const { confirm } = useConfirmDialog()
@@ -71,7 +73,6 @@ const refreshStore = useRefreshStore()
 const routeView = useRouteQuery('view', 'day')
 const routeDate = useRouteQuery('date', toISODate(new Date()))
 
-const selectedDoctorId = ref(null)
 const filters = ref({ doctor_id: '' })
 const doctorFilterFields = computed(() => [
   {
@@ -137,7 +138,7 @@ onMounted(async () => {
     if (d) currentDate.value = d
   }
   try {
-    await userStore.fetchDoctors()
+    if (canFilterDoctors.value) await userStore.fetchDoctors()
   } catch {
     /* Appointments can load without the optional doctor filter. */
   }
@@ -192,8 +193,7 @@ function getDateRange() {
 
 async function loadAppointments() {
   const { start, end } = getDateRange()
-  const docId = filters.value.doctor_id || null
-  selectedDoctorId.value = docId
+  const docId = canFilterDoctors.value ? filters.value.doctor_id || null : null
   if (await fetchAppointments(start, end, docId)) refreshStore.touch()
 }
 
@@ -240,27 +240,17 @@ function goToDay(dateStr) {
   loadAppointments()
 }
 
-// Look up the appointment's current version from the local list so the
-// reschedule endpoint can perform optimistic-lock validation.
-function findVersion(id) {
-  const apt = (appointments.value || []).find((a) => a.id === id)
-  return apt ? apt.version : undefined
-}
-
-// After a successful reschedule, force a re-fetch so the view reflects the
-// new position. `appointmentStore.rescheduleAppointment` mutates the store's
-// own `items` array, but this view renders from `useCalendar()`'s
-// `appointments` shallowRef — two separate arrays. Without the refresh, a
-// dragged appointment stayed visually in its old slot until the next
-// natural reload.
+// The calendar owns its displayed rows. Reload them after a versioned move.
 async function handleDropSlot(id, date, time) {
   if (!authStore.can('manage_appointments')) return
+  const appointment = appointments.value.find(row => row.id === id)
+  if (!appointment || appointment.status === 'completed') return
   try {
     await appointmentStore.rescheduleAppointment(
       id,
       date,
       time,
-      findVersion(id),
+      appointment.version,
     )
     await loadAppointments()
     notify('تم نقل الموعد', 'success')

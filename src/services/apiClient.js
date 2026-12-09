@@ -231,7 +231,7 @@ apiClient.interceptors.response.use(
       }
     }
 
-    handleApiError(error, { fallbackMsg: MSG_NETWORK_ERROR })
+    handleApiError(error, { fallbackMsg: MSG_NETWORK_ERROR, silent: config?.silentError })
 
     return Promise.reject(error)
   }

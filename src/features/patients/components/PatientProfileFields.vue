@@ -2,8 +2,16 @@
   <section aria-label="التفضيلات وتوثيق الملف">
     <h3 class="heading-5 mt-4">التفضيلات وتوثيق المعلومات</h3>
     <div class="grid-2">
-      <FormField label="توثيق الهوية">
-        <select v-model="form.identity_verification" class="form-control">
+      <FormField
+        label="توثيق الهوية"
+        :field-id="verificationId"
+      >
+        <select
+          :id="verificationId"
+          :value="form.identity_verification"
+          class="form-control"
+          @change="$emit('verification-change', $event.target.value)"
+        >
           <option value="unknown">غير معروف</option><option value="reported">معلومات مبلّغة</option>
           <option v-if="canVerify || form.identity_verification==='verified'" value="verified" :disabled="!canVerify">تم التحقق من المستند</option>
         </select>
@@ -21,10 +29,12 @@
   </section>
 </template>
 <script setup>
-import { computed } from 'vue'
+import { computed, useId } from 'vue'
 import FormField from '@/components/ui/FormField.vue'
 import { useAuthStore } from '@/features/auth/stores/auth'
 defineProps({form:{type:Object,required:true},isEdit:Boolean})
+defineEmits(['verification-change'])
 const auth=useAuthStore()
+const verificationId = `profile-verification-${useId()}`
 const canVerify=computed(()=>['admin','doctor'].includes(auth.user?.role))
 </script>

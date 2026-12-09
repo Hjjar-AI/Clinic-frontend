@@ -38,11 +38,11 @@ export function useFormDraft({ safeDraftFields = null } = {}) {
     if (Object.keys(value).length) memoryDrafts.set(draftKey, value)
   }
 
-  function restoreDraftToForm() {
+  function restoreDraftToForm({ consume = true } = {}) {
     if (owner == null || owner !== sessionPrincipal()) return null
     const restored = memoryDrafts.get(draftKey)
     if (!restored) return null
-    memoryDrafts.delete(draftKey)
+    if (consume) memoryDrafts.delete(draftKey)
     return { ...restored }
   }
 
