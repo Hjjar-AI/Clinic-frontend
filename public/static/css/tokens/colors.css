@@ -105,16 +105,12 @@ body.theme-default,
   --color-text: var(--palette-color-text);
   --palette-color-text-soft: #4a4a4a;
   --color-text-soft: var(--palette-color-text-soft);
-  --palette-color-text-muted: #7a7a7a;
+  --palette-color-text-muted: #555555;
   --color-text-muted: var(--palette-color-text-muted);
-  --palette-color-text-light: #a0a0a0;
+  --palette-color-text-light: #5e5e5e;
   --color-text-light: var(--palette-color-text-light);
   --palette-color-text-inverse: #f5f2ed;
   --color-text-inverse: var(--palette-color-text-inverse);
-
-  /* ========== Placeholder ========== */
-  --palette-color-placeholder: var(--palette-color-text-light);
-  --color-placeholder: var(--palette-color-placeholder);
 
   /* ========== Surfaces ========== */
   --palette-color-surface: #f5f2ed;
@@ -228,25 +224,24 @@ body.theme-default,
   --color-on-neutral: #000000;
   --color-on-neutral-hover: #ffffff;
 }
-@supports (color: color-mix(in srgb, red, black)) {
-  body.dark-mode {
-    --color-on-primary: #ffffff;
-    --color-on-primary-hover: #ffffff;
-    --color-on-secondary: #ffffff;
-    --color-on-secondary-hover: #ffffff;
-    --color-on-accent: #ffffff;
-    --color-on-accent-hover: #ffffff;
-    --color-on-success: #ffffff;
-    --color-on-success-hover: #ffffff;
-    --color-on-danger: #ffffff;
-    --color-on-danger-hover: #ffffff;
-    --color-on-warning: #ffffff;
-    --color-on-warning-hover: #ffffff;
-    --color-on-info: #ffffff;
-    --color-on-info-hover: #ffffff;
-    --color-on-purple: #ffffff;
-    --color-on-purple-hover: #ffffff;
-    --color-on-neutral: #ffffff;
-    --color-on-neutral-hover: #ffffff;
-  }
+
+:root,
+body {
+  /* Text on shared surfaces and tinted backgrounds. */
+  --color-text-primary: var(--color-primary-dark);
+  --color-text-secondary: var(--color-secondary-dark);
+  --color-text-accent: var(--color-accent-dark);
+  --color-text-success: var(--color-success-dark);
+  --color-text-danger: var(--color-danger-dark);
+  --color-text-warning: #765c16;
+  --color-text-info: #485f76;
+  --color-text-purple: var(--color-purple-dark);
+  --color-placeholder: var(--color-text-light);
+}
+
+:root {
+  --color-bg-overlay: rgba(0, 0, 0, 0.35);
+  --color-backdrop: rgba(0, 0, 0, 0.25);
+  --color-bg-overlay-inverse: rgba(255, 255, 255, 0.15);
+  --color-bg-overlay-inverse-strong: rgba(255, 255, 255, 0.6);
 }

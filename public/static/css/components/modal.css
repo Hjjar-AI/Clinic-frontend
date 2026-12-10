@@ -63,14 +63,6 @@
   opacity: 0.8;
   border-radius: var(--radius-sm);
 }
-/* FIX: hardcoded rgba(255,255,255,0.15) → token. Uses --color-bg-overlay-inverse
-   which is defined here as a local fallback to keep this file self-contained.
-   If you prefer, add `--color-bg-overlay-inverse: rgba(255,255,255,0.15);`
-   to tokens/spacing.css and drop the :root block below. */
-:root {
-  --color-bg-overlay-inverse: rgba(255, 255, 255, 0.15);
-  --color-bg-overlay-inverse-strong: rgba(255, 255, 255, 0.6);
-}
 .modal__close:hover {
   opacity: 1;
   background: var(--color-bg-overlay-inverse);

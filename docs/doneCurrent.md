@@ -2,6 +2,14 @@
 
 Updated **2026-12-10**. [Remaining work](workCurrent.md) · [UI ownership](ui.md) · [Procedures](verification.md). Source completion, builds and browser evidence have distinct scopes.
 
+## Theme contrast and keyboard focus (2026-12-10)
+
+Corrected the dark text hierarchy, light muted and placeholder text, and status text on shared surfaces. Focus tokens now resolve in the active theme, and form controls retain the visible outline in validation states. Neutral badges receive solid and soft variants with existing grey aliases. Shared dark fill foregrounds and overlay tokens have one owner each, with seven theme-specific dark foreground overrides preserved.
+
+Linux Python **3.14.4** and tinycss2 **1.5.1** parsed **73 global stylesheets** and the scoped form stylesheet. An isolated cascade probe covered all eight themes in light and dark modes and the shared dark fallback. The lowest calculated ratios were **4.502:1** for text, **4.603:1** for placeholders, and **3.158:1** for the focus outline, rounded to three decimal places. The probe also confirmed the neutral aliases and compared solid fill pairs, swatches, chart colors, and overlay colors with the previous source.
+
+Verification used stylesheet source and contrast calculations. Rendered contrast, focus visibility near clipping boundaries, and browser behavior remain unverified under the existing browser pause.
+
 ## Frontend and backend mismatch fixes (2026-12-10)
 
 Visit drafts retain their opening versions and changed fields. A newer server version pauses restoration for review. Patient profile and document corrections reset verification when evidence changes, with an explicit confirmation for fresh verification. Merge confirmation is sent with the preview token and versions. Appointment and invoice editors retain date-only values. The calendar uses server scheduling defaults and disables moves for completed appointments. Draft invoice edits preserve associations, and payment can capture a missing method.

@@ -59,18 +59,6 @@ body:lang(ar) em, body:lang(ar) i, body:lang(ar) .italic { font-style: normal; }
 .tracking-wider { letter-spacing: var(--letter-spacing-wider); }
 .tracking-widest { letter-spacing: var(--letter-spacing-widest); }
 
-.text-muted { color: var(--color-text-muted); }
-.text-soft { color: var(--color-text-soft); }
-.text-primary { color: var(--color-primary); }
-.text-secondary { color: var(--color-secondary); }
-.text-accent { color: var(--color-accent); }
-.text-success { color: var(--color-success); }
-.text-danger { color: var(--color-danger); }
-.text-warning { color: var(--color-warning); }
-.text-info { color: var(--color-info); }
-.text-purple { color: var(--color-purple); }
-.text-inverse { color: var(--color-text-inverse); }
-
 /* Standardised heading hierarchy */
 .heading-1 { font-size: var(--font-size-h1); font-weight: var(--font-weight-heading-1); line-height: var(--line-height-heading); letter-spacing: var(--letter-spacing-tight); margin-bottom: var(--space-4); }
 .heading-2 { font-size: var(--font-size-h2); font-weight: var(--font-weight-heading-2); line-height: var(--line-height-heading); letter-spacing: var(--letter-spacing-tight); margin-bottom: var(--space-3); }
@@ -107,12 +95,10 @@ body:lang(ar) p {
 }
 
 .numeric, .text-mono {
-    font-family: 'Courier New', 'Consolas', monospace;
+    font-family: var(--font-family-code);
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.05em;
 }
-
-.text-justify { text-align: justify; line-height: var(--line-height-relaxed); }
 
 .text-clinical-term {
     unicode-bidi: embed; direction: ltr;
@@ -124,5 +110,5 @@ body:lang(ar) p {
 .hyphens-auto-latin { hyphens: auto; }
 [lang="ar"], [dir="rtl"] { hyphens: none; }
 
-.placeholder-muted { color: var(--color-text-light); }
+.placeholder-muted { color: var(--color-placeholder); }
 

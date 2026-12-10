@@ -86,14 +86,18 @@
   vertical-align: -0.125em;
 }
 
-/* Text colour utilities (consolidated) */
-.text-primary   { color: var(--color-primary);   }
-.text-secondary { color: var(--color-secondary); }
-.text-success   { color: var(--color-success);   }
-.text-danger    { color: var(--color-danger);    }
-.text-warning   { color: var(--color-warning);   }
-.text-info      { color: var(--color-info);      }
-.text-purple    { color: var(--color-purple);    }
-.text-muted     { color: var(--color-text-muted);}
-.text-inverse   { color: var(--color-text-inverse);}bdi, .detail-item__value { unicode-bidi: isolate; }
+/* Text colour utilities */
+.text-soft      { color: var(--color-text-soft); }
+.text-accent    { color: var(--color-text-accent); }
+.text-primary   { color: var(--color-text-primary); }
+.text-secondary { color: var(--color-text-secondary); }
+.text-success   { color: var(--color-text-success); }
+.text-danger    { color: var(--color-text-danger); }
+.text-warning   { color: var(--color-text-warning); }
+.text-info      { color: var(--color-text-info); }
+.text-purple    { color: var(--color-text-purple); }
+.text-muted     { color: var(--color-text-muted); }
+.text-inverse   { color: var(--color-text-inverse); }
+
+bdi, .detail-item__value { unicode-bidi: isolate; }
 .bidi-ltr { direction: ltr; unicode-bidi: isolate; }

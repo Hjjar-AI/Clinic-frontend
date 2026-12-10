@@ -12,7 +12,6 @@
   --shadow-primary: 0 2px 12px rgba(60, 110, 113, 0.25);
   --shadow-primary-hover: 0 4px 20px rgba(60, 110, 113, 0.35);
   --shadow-danger: 0 2px 12px rgba(184, 76, 60, 0.25);
-  --shadow-focus-ring: 0 0 0 3px var(--color-focus-shadow);
 
   /* ========== Gradient angle ========== */
   --gradient-angle: 135deg;
@@ -58,7 +57,12 @@
   /* ========== Interaction states ========== */
   --interact-hover-scale: 1.02;
   --interact-active-scale: 0.97;
-  --interact-focus-ring-color: var(--color-focus);
   --interact-focus-ring-width: 3px;
   --interact-focus-ring-offset: 2px;
+}
+
+:root,
+body {
+  --interact-focus-ring-color: var(--color-focus);
+  --shadow-focus-ring: 0 0 0 3px var(--color-focus-shadow);
 }

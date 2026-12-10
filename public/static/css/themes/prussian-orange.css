@@ -84,9 +84,9 @@ body.theme-prussian-orange,
   --color-text: var(--palette-color-text);
   --palette-color-text-soft: #2a3a5c;
   --color-text-soft: var(--palette-color-text-soft);
-  --palette-color-text-muted: #5c6a82;
+  --palette-color-text-muted: #515d72;
   --color-text-muted: var(--palette-color-text-muted);
-  --palette-color-text-light: #8a9ab0;
+  --palette-color-text-light: #5b6674;
   --color-text-light: var(--palette-color-text-light);
   --palette-color-text-inverse: #ffffff;
   --color-text-inverse: var(--palette-color-text-inverse);
@@ -107,7 +107,7 @@ body.theme-prussian-orange,
   --palette-color-border-subtle: #e8e8e8;
   --color-border-subtle: var(--palette-color-border-subtle);
 
-  --palette-color-focus: #fca311;
+  --palette-color-focus: #b0720c;
   --color-focus: var(--palette-color-focus);
   --palette-color-focus-shadow: rgba(252,163,17,0.15);
   --color-focus-shadow: var(--palette-color-focus-shadow);
@@ -117,6 +117,9 @@ body.theme-prussian-orange,
   --shadow-primary: 0 2px 12px rgba(252,163,17,0.25);
   --shadow-primary-hover: 0 4px 20px rgba(252,163,17,0.35);
   --shadow-danger: 0 2px 12px rgba(208,0,0,0.25);
+
+  --color-text-warning: #865700;
+  --color-text-info: var(--color-info-dark);
 
   /* Foreground on solid fills, independent of ordinary text colors. */
   --color-on-primary: #000000;
@@ -137,25 +140,10 @@ body.theme-prussian-orange,
   --color-on-purple-hover: #ffffff;
   --color-on-neutral: #000000;
   --color-on-neutral-hover: #ffffff;
-}@supports (color: color-mix(in srgb, red, black)) {
-body.theme-prussian-orange.dark-mode {
-  --color-on-primary: #000000;
-  --color-on-primary-hover: #ffffff;
-  --color-on-secondary: #ffffff;
-  --color-on-secondary-hover: #ffffff;
-  --color-on-accent: #ffffff;
-  --color-on-accent-hover: #ffffff;
-  --color-on-success: #ffffff;
-  --color-on-success-hover: #ffffff;
-  --color-on-danger: #ffffff;
-  --color-on-danger-hover: #ffffff;
-  --color-on-warning: #ffffff;
-  --color-on-warning-hover: #ffffff;
-  --color-on-info: #ffffff;
-  --color-on-info-hover: #ffffff;
-  --color-on-purple: #ffffff;
-  --color-on-purple-hover: #ffffff;
-  --color-on-neutral: #ffffff;
-  --color-on-neutral-hover: #ffffff;
 }
+
+@supports (color: color-mix(in srgb, red, black)) {
+  body.theme-prussian-orange.dark-mode {
+    --color-on-primary: #000000;
+  }
 }

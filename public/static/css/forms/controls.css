@@ -16,12 +16,8 @@
 }
 
 .form-control:focus-visible {
-    outline: none;
-    border-color: var(--color-primary);
-    box-shadow: var(--shadow-focus-ring);
+    border-color: var(--color-focus);
 }
-
-.form-control::placeholder { color: var(--color-placeholder); }
 
 .form-control.is-valid,
 .form-control--success {
@@ -98,9 +94,9 @@
     color: var(--color-text-soft);
 }
 
-.form-group.has-error .form-group__label { color: var(--color-danger); }
-.form-group.has-success .form-group__label { color: var(--color-success); }
-.form-group.has-warning .form-group__label { color: var(--color-warning); }
+.form-group.has-error .form-group__label { color: var(--color-text-danger); }
+.form-group.has-success .form-group__label { color: var(--color-text-success); }
+.form-group.has-warning .form-group__label { color: var(--color-text-warning); }
 
 
 /* Shared hydration gate must not add native fieldset gutters or borders. */

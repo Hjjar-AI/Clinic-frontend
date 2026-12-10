@@ -3,24 +3,25 @@
    Apply with [data-state="…"] on any element.
    ================================================================ */
 
-:root {
+:root,
+body {
   --state-success-bg:        var(--color-success-light);
-  --state-success-fg:        var(--color-success-dark);
+  --state-success-fg:        var(--color-text-success);
   --state-success-border:    var(--color-success);
   --state-success-shadow:    0 0 0 2px var(--color-success-soft);
 
   --state-danger-bg:         var(--color-danger-light);
-  --state-danger-fg:         var(--color-danger-dark);
+  --state-danger-fg:         var(--color-text-danger);
   --state-danger-border:     var(--color-danger);
   --state-danger-shadow:     0 0 0 2px var(--color-danger-soft);
 
   --state-warning-bg:        var(--color-warning-light);
-  --state-warning-fg:        var(--color-warning-dark);
+  --state-warning-fg:        var(--color-text-warning);
   --state-warning-border:    var(--color-warning);
   --state-warning-shadow:    0 0 0 2px var(--color-warning-soft);
 
   --state-info-bg:           var(--color-info-light);
-  --state-info-fg:           var(--color-info-dark);
+  --state-info-fg:           var(--color-text-info);
   --state-info-border:       var(--color-info);
   --state-info-shadow:       0 0 0 2px var(--color-info-soft);
 

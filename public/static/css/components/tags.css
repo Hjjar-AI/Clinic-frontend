@@ -22,17 +22,17 @@
 .tag--primary { background: var(--color-primary); color: var(--color-on-primary); }
 .tag--purple { background: var(--color-purple); color: var(--color-on-purple); }
 .tag--secondary { background: var(--color-secondary); color: var(--color-on-secondary); }
-.tag--grey { background: var(--color-neutral); color: var(--color-on-neutral); }
+.tag--neutral, .tag--grey { background: var(--color-neutral); color: var(--color-on-neutral); }
 
-/* Soft variants – use semantic light backgrounds and dark text */
-.tag--danger-soft { background: var(--color-danger-light); color: var(--color-danger-dark); border-color: var(--color-danger-soft); }
-.tag--success-soft { background: var(--color-success-light); color: var(--color-success-dark); border-color: var(--color-success-soft); }
-.tag--info-soft { background: var(--color-info-light); color: var(--color-info-dark); border-color: var(--color-info-soft); }
-.tag--warning-soft { background: var(--color-warning-light); color: var(--color-warning-dark); border-color: var(--color-warning-soft); }
-.tag--primary-soft { background: var(--color-primary-light); color: var(--color-primary-dark); border-color: var(--color-primary-soft); }
-.tag--purple-soft { background: var(--color-purple-light); color: var(--color-purple-dark); border-color: var(--color-purple-soft); }
-.tag--secondary-soft { background: var(--color-secondary-light); color: var(--color-secondary-dark); border-color: var(--color-secondary-soft); }  /* added */
-.tag--grey-soft { background: var(--color-surface-strong); color: var(--color-text-soft); border-color: var(--color-border); }
+/* Soft variants */
+.tag--danger-soft { background: var(--color-danger-light); color: var(--color-text-danger); border-color: var(--color-danger-soft); }
+.tag--success-soft { background: var(--color-success-light); color: var(--color-text-success); border-color: var(--color-success-soft); }
+.tag--info-soft { background: var(--color-info-light); color: var(--color-text-info); border-color: var(--color-info-soft); }
+.tag--warning-soft { background: var(--color-warning-light); color: var(--color-text-warning); border-color: var(--color-warning-soft); }
+.tag--primary-soft { background: var(--color-primary-light); color: var(--color-text-primary); border-color: var(--color-primary-soft); }
+.tag--purple-soft { background: var(--color-purple-light); color: var(--color-text-purple); border-color: var(--color-purple-soft); }
+.tag--secondary-soft { background: var(--color-secondary-light); color: var(--color-text-secondary); border-color: var(--color-secondary-soft); }
+.tag--neutral-soft, .tag--grey-soft { background: var(--color-surface-strong); color: var(--color-text-soft); border-color: var(--color-border); }
 
 /* Extra small variant – now uses fluid token */
 .tag--xs { font-size: var(--text-2xs); padding: 0 var(--space-1); line-height: 1.4; }

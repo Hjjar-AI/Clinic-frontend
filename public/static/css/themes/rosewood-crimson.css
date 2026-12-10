@@ -84,9 +84,9 @@ body.theme-rosewood-crimson,
   --color-text: var(--palette-color-text);
   --palette-color-text-soft: #2d2d2d;
   --color-text-soft: var(--palette-color-text-soft);
-  --palette-color-text-muted: #5a5a5a;
+  --palette-color-text-muted: #4f4f4f;
   --color-text-muted: var(--palette-color-text-muted);
-  --palette-color-text-light: #8a8a8a;
+  --palette-color-text-light: #575757;
   --color-text-light: var(--palette-color-text-light);
   --palette-color-text-inverse: #ffffff;
   --color-text-inverse: var(--palette-color-text-inverse);
@@ -107,7 +107,7 @@ body.theme-rosewood-crimson,
   --palette-color-border-subtle: #f0d8e0;
   --color-border-subtle: var(--palette-color-border-subtle);
 
-  --palette-color-focus: #9d6381;
+  --palette-color-focus: #975f7c;
   --color-focus: var(--palette-color-focus);
   --palette-color-focus-shadow: rgba(157,99,129,0.15);
   --color-focus-shadow: var(--palette-color-focus-shadow);
@@ -117,6 +117,10 @@ body.theme-rosewood-crimson,
   --shadow-primary: 0 2px 12px rgba(157,99,129,0.25);
   --shadow-primary-hover: 0 4px 20px rgba(157,99,129,0.35);
   --shadow-danger: 0 2px 12px rgba(184,76,60,0.25);
+
+  --color-text-success: #396146;
+  --color-text-warning: #6f5515;
+  --color-text-info: #455b71;
 
   /* Foreground on solid fills, independent of ordinary text colors. */
   --color-on-primary: #ffffff;
@@ -137,25 +141,4 @@ body.theme-rosewood-crimson,
   --color-on-purple-hover: #ffffff;
   --color-on-neutral: #000000;
   --color-on-neutral-hover: #ffffff;
-}@supports (color: color-mix(in srgb, red, black)) {
-body.theme-rosewood-crimson.dark-mode {
-  --color-on-primary: #ffffff;
-  --color-on-primary-hover: #ffffff;
-  --color-on-secondary: #ffffff;
-  --color-on-secondary-hover: #ffffff;
-  --color-on-accent: #ffffff;
-  --color-on-accent-hover: #ffffff;
-  --color-on-success: #ffffff;
-  --color-on-success-hover: #ffffff;
-  --color-on-danger: #ffffff;
-  --color-on-danger-hover: #ffffff;
-  --color-on-warning: #ffffff;
-  --color-on-warning-hover: #ffffff;
-  --color-on-info: #ffffff;
-  --color-on-info-hover: #ffffff;
-  --color-on-purple: #ffffff;
-  --color-on-purple-hover: #ffffff;
-  --color-on-neutral: #ffffff;
-  --color-on-neutral-hover: #ffffff;
-}
 }

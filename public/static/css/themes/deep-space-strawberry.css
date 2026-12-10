@@ -84,9 +84,9 @@ body.theme-deep-space-strawberry,
   --color-text: var(--palette-color-text);
   --palette-color-text-soft: #3d4a6b;
   --color-text-soft: var(--palette-color-text-soft);
-  --palette-color-text-muted: #6a7a9a;
+  --palette-color-text-muted: #4b576d;
   --color-text-muted: var(--palette-color-text-muted);
-  --palette-color-text-light: #a0a8b8;
+  --palette-color-text-light: #5a5e67;
   --color-text-light: var(--palette-color-text-light);
   --palette-color-text-inverse: #ffffff;
   --color-text-inverse: var(--palette-color-text-inverse);
@@ -107,7 +107,7 @@ body.theme-deep-space-strawberry,
   --palette-color-border-subtle: #d8e0d8;
   --color-border-subtle: var(--palette-color-border-subtle);
 
-  --palette-color-focus: #f02d3a;
+  --palette-color-focus: #e62b38;
   --color-focus: var(--palette-color-focus);
   --palette-color-focus-shadow: rgba(240,45,58,0.15);
   --color-focus-shadow: var(--palette-color-focus-shadow);
@@ -117,6 +117,11 @@ body.theme-deep-space-strawberry,
   --shadow-primary: 0 2px 12px rgba(240,45,58,0.25);
   --shadow-primary-hover: 0 4px 20px rgba(240,45,58,0.35);
   --shadow-danger: 0 2px 12px rgba(188,71,66,0.25);
+
+  --color-text-secondary: #5b5f74;
+  --color-text-success: #466a33;
+  --color-text-warning: #685f49;
+  --color-text-info: var(--color-info-dark);
 
   /* Foreground on solid fills, independent of ordinary text colors. */
   --color-on-primary: #000000;
@@ -137,25 +142,10 @@ body.theme-deep-space-strawberry,
   --color-on-purple-hover: #ffffff;
   --color-on-neutral: #000000;
   --color-on-neutral-hover: #ffffff;
-}@supports (color: color-mix(in srgb, red, black)) {
-body.theme-deep-space-strawberry.dark-mode {
-  --color-on-primary: #ffffff;
-  --color-on-primary-hover: #ffffff;
-  --color-on-secondary: #ffffff;
-  --color-on-secondary-hover: #ffffff;
-  --color-on-accent: #ffffff;
-  --color-on-accent-hover: #ffffff;
-  --color-on-success: #ffffff;
-  --color-on-success-hover: #ffffff;
-  --color-on-danger: #ffffff;
-  --color-on-danger-hover: #ffffff;
-  --color-on-warning: #000000;
-  --color-on-warning-hover: #ffffff;
-  --color-on-info: #ffffff;
-  --color-on-info-hover: #ffffff;
-  --color-on-purple: #ffffff;
-  --color-on-purple-hover: #ffffff;
-  --color-on-neutral: #ffffff;
-  --color-on-neutral-hover: #ffffff;
 }
+
+@supports (color: color-mix(in srgb, red, black)) {
+  body.theme-deep-space-strawberry.dark-mode {
+    --color-on-warning: #000000;
+  }
 }

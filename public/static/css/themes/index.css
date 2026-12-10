@@ -1,5 +1,4 @@
-/* Theme palettes, then dark-mode semantic overrides. */
-@import './default.css';
+/* Alternate palettes, then dark-mode semantic overrides. The default palette lives in tokens/colors.css. */
 @import './prussian-orange.css';
 @import './vanilla-tangerine.css';
 @import './ink-wheat-burnt.css';

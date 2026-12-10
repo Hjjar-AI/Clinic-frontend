@@ -82,11 +82,11 @@ body.theme-dusk-dusty-rosewood,
 
   --palette-color-text: #355070;
   --color-text: var(--palette-color-text);
-  --palette-color-text-soft: #4a5e80;
+  --palette-color-text-soft: #415371;
   --color-text-soft: var(--palette-color-text-soft);
-  --palette-color-text-muted: #7a8aa0;
+  --palette-color-text-muted: #4a5462;
   --color-text-muted: var(--palette-color-text-muted);
-  --palette-color-text-light: #a0aab8;
+  --palette-color-text-light: #585e65;
   --color-text-light: var(--palette-color-text-light);
   --palette-color-text-inverse: #ffffff;
   --color-text-inverse: var(--palette-color-text-inverse);
@@ -107,7 +107,7 @@ body.theme-dusk-dusty-rosewood,
   --palette-color-border-subtle: #e8d8c8;
   --color-border-subtle: var(--palette-color-border-subtle);
 
-  --palette-color-focus: #b56576;
+  --palette-color-focus: #ac6070;
   --color-focus: var(--palette-color-focus);
   --palette-color-focus-shadow: rgba(181,101,118,0.15);
   --color-focus-shadow: var(--palette-color-focus-shadow);
@@ -117,6 +117,9 @@ body.theme-dusk-dusty-rosewood,
   --shadow-primary: 0 2px 12px rgba(181,101,118,0.25);
   --shadow-primary-hover: 0 4px 20px rgba(181,101,118,0.35);
   --shadow-danger: 0 2px 12px rgba(184,76,60,0.25);
+
+  --color-text-accent: #83523c;
+  --color-text-warning: #755a16;
 
   /* Foreground on solid fills, independent of ordinary text colors. */
   --color-on-primary: #000000;
@@ -137,25 +140,10 @@ body.theme-dusk-dusty-rosewood,
   --color-on-purple-hover: #ffffff;
   --color-on-neutral: #000000;
   --color-on-neutral-hover: #ffffff;
-}@supports (color: color-mix(in srgb, red, black)) {
-body.theme-dusk-dusty-rosewood.dark-mode {
-  --color-on-primary: #ffffff;
-  --color-on-primary-hover: #ffffff;
-  --color-on-secondary: #ffffff;
-  --color-on-secondary-hover: #ffffff;
-  --color-on-accent: #000000;
-  --color-on-accent-hover: #ffffff;
-  --color-on-success: #ffffff;
-  --color-on-success-hover: #ffffff;
-  --color-on-danger: #ffffff;
-  --color-on-danger-hover: #ffffff;
-  --color-on-warning: #ffffff;
-  --color-on-warning-hover: #ffffff;
-  --color-on-info: #ffffff;
-  --color-on-info-hover: #ffffff;
-  --color-on-purple: #ffffff;
-  --color-on-purple-hover: #ffffff;
-  --color-on-neutral: #ffffff;
-  --color-on-neutral-hover: #ffffff;
 }
+
+@supports (color: color-mix(in srgb, red, black)) {
+  body.theme-dusk-dusty-rosewood.dark-mode {
+    --color-on-accent: #000000;
+  }
 }
