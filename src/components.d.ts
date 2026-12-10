@@ -28,6 +28,7 @@ declare module 'vue' {
     CardHeader: typeof import('./components/ui/CardHeader.vue')['default']
     ChartCard: typeof import('./components/ui/ChartCard.vue')['default']
     CollapsibleSection: typeof import('./components/ui/CollapsibleSection.vue')['default']
+    CollectionPanel: typeof import('./components/common/CollectionPanel.vue')['default']
     ConfirmCheckbox: typeof import('./components/ui/ConfirmCheckbox.vue')['default']
     ConfirmDialog: typeof import('./components/ui/ConfirmDialog.vue')['default']
     CriticalOverlay: typeof import('./components/common/CriticalOverlay.vue')['default']
